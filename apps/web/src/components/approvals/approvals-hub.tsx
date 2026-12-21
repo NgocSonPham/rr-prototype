@@ -1329,7 +1329,7 @@ export function ApprovalsHub({
           data-testid="approvals-fixed-header"
           className="w-full shrink-0 border-b border-border bg-card px-4 sm:px-6"
         >
-          <div className="mx-auto flex min-h-[56px] w-full max-w-4xl flex-wrap items-center justify-between gap-3 py-2">
+          <div className="flex min-h-[56px] w-full flex-wrap items-center justify-between gap-3 py-2">
             <div className="flex items-center gap-5">
               <div className="flex items-center gap-2.5">
                 <span className="grid size-[30px] shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
@@ -1386,8 +1386,8 @@ export function ApprovalsHub({
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 pb-24 sm:px-6">
-          <div className="mx-auto w-full max-w-4xl space-y-2.5">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 pb-24 sm:px-6">
+          <div className="w-full space-y-2.5">
             {needTab === "now" ? (
               nowTotal === 0 ? (
                 <div
