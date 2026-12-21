@@ -188,6 +188,21 @@ export function loadContentItems(
             const added = createSeedContentItems(orgSlug, defaultProjectId, defaultProjectName)
             parsed.unshift(...added.filter(p=>/^(social|ready)-camp-/.test(p.id) && !parsed.some(old=>old.id===p.id)))
           }
+          if (
+            orgSlug === "workoptional-ai" &&
+            parsed.length &&
+            (!parsed.some((p) => p.id.startsWith("deliv-trd-")) ||
+              !parsed.some((p) => p.id.startsWith("archive-book1-")))
+          ) {
+            const added = createSeedContentItems(orgSlug, defaultProjectId, defaultProjectName)
+            parsed.push(
+              ...added.filter(
+                (p) =>
+                  (p.campaignId === TREND_ID || p.campaignId === "camp-investing-archive") &&
+                  !parsed.some((old) => old.id === p.id),
+              ),
+            )
+          }
           if (orgSlug === "workoptional-ai" && parsed.some(p=>p.id.startsWith("deliv-")&&!p.workflowId)) {
             const originals = new Map(createSeedContentItems(orgSlug,defaultProjectId,defaultProjectName).map(p=>[p.id,p]))
             for (const item of parsed) {

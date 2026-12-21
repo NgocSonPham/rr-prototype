@@ -117,7 +117,7 @@ export function createDefaultProjectCampaignsState(projectId = "book2-launch"): 
         ],
         channels: ["website", "facebook", "linkedin", "email"],
         ownerName: "Sonny",
-        updatedAt: "2026-12-17T08:00:00.000Z",
+        updatedAt: "2026-12-21T10:00:00.000Z",
       },
       {
         id: "camp-asia-keynote-bulk",
@@ -137,7 +137,7 @@ export function createDefaultProjectCampaignsState(projectId = "book2-launch"): 
         ],
         channels: ["email", "linkedin", "facebook"],
         ownerName: "San Eng",
-        updatedAt: "2026-12-17T08:30:00.000Z",
+        updatedAt: "2026-12-21T09:00:00.000Z",
       },
       {
         id: "camp-website-fanpage-sprint",
@@ -157,7 +157,7 @@ export function createDefaultProjectCampaignsState(projectId = "book2-launch"): 
         ],
         channels: ["website", "facebook", "telegram"],
         ownerName: "Sonny",
-        updatedAt: "2026-12-17T09:00:00.000Z",
+        updatedAt: "2026-12-21T09:30:00.000Z",
       },
       {
         id: "camp-daily-ai-trend-posts",
@@ -173,7 +173,7 @@ export function createDefaultProjectCampaignsState(projectId = "book2-launch"): 
         attachedWorkflowIds: ["wf-daily-trend-20-posts", "wf-book2-weekly-campaign", "wf-daily-ops-optimizer"],
         channels: ["linkedin", "facebook", "website", "email"],
         ownerName: "Sonny",
-        updatedAt: "2026-12-17T09:30:00.000Z",
+        updatedAt: "2026-12-21T08:30:00.000Z",
       },
     ],
   }

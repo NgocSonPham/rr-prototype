@@ -51,8 +51,8 @@ const CAMPAIGN_KANBAN_META: ReadonlyArray<{
   label: string
   dotClassName: string
 }> = [
-  { id: "draft", label: "Planning", dotClassName: "bg-slate-400" },
   { id: "active", label: "Active", dotClassName: "bg-emerald-500" },
+  { id: "draft", label: "Planning", dotClassName: "bg-slate-400" },
   { id: "paused", label: "Paused", dotClassName: "bg-amber-500" },
   { id: "completed", label: "Completed", dotClassName: "bg-sky-500" },
   { id: "archived", label: "Archived", dotClassName: "bg-zinc-400" },
@@ -62,8 +62,9 @@ const CAMPAIGN_TABS = [{ id: "all" as const, label: "All" }, ...CAMPAIGN_KANBAN_
 const CAMPAIGN_STATUSES = CAMPAIGN_KANBAN_META.map(column => column.id)
 
 const SORT_OPTIONS = [
-  { value: "updated", label: "Recent" },
+  { value: "most_active", label: "Most content" },
   { value: "waiting_go", label: "Pending approvals" },
+  { value: "updated", label: "Recent" },
   { value: "name", label: "Name A-Z" },
 ] as const
 
@@ -575,7 +576,7 @@ export function ProjectCampaignsView({
   const [query, setQuery] = React.useState("")
   const [channelFilters, setChannelFilters] = React.useState<ProjectCampaignChannel[]>([])
   const [statusFilters, setStatusFilters] = React.useState<ProjectCampaignStatus[]>([])
-  const [sortBy, setSortBy] = React.useState("updated")
+  const [sortBy, setSortBy] = React.useState("most_active")
   const [visibleLimit, setVisibleLimit] = React.useState(PAGE_SIZE)
   const [selectedId, setSelectedId] = React.useState<string | null>(initialSelectedId ?? null)
   const [openCampaignId, setOpenCampaignId] = React.useState<string | null>(() => {
@@ -723,6 +724,12 @@ export function ProjectCampaignsView({
       return `${c.name} ${c.goal} ${c.timeframe} ${c.ownerName}`.toLowerCase().includes(q)
     })
     list.sort((a, b) => {
+      if (sortBy === "most_active") {
+        const scoreA = a.deliverablesReady + a.waitingGoCount
+        const scoreB = b.deliverablesReady + b.waitingGoCount
+        if (scoreB !== scoreA) return scoreB - scoreA
+        return Date.parse(b.updatedAt) - Date.parse(a.updatedAt)
+      }
       if (sortBy === "waiting_go") return b.waitingGoCount - a.waitingGoCount || a.name.localeCompare(b.name)
       if (sortBy === "name") return a.name.localeCompare(b.name)
       return Date.parse(b.updatedAt) - Date.parse(a.updatedAt)

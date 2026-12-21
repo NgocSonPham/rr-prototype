@@ -108,6 +108,9 @@ const readyStories:Record<string,SocialStory> = {
   "camp-website-fanpage-sprint":["instagram","wo-campaign-11-automate-work-amplify-life.jpg","One small rule to try tonight","Your laptop is closed. Is your workday over?",
     "Try a three-line handoff tonight so tomorrow starts with a clear decision.",
     ["Here’s what changed.","Here’s what needs a human.","Here’s what can wait."]],
+  "camp-daily-ai-trend-posts":["linkedin","art-roots-signals.jpg","Five signals worth keeping today","Every morning Scout scans twenty AI headlines so you only read the ones that affect real work.",
+    "Here is today’s practical filter from The Ten Commandments for the AI Age.",
+    ["Skip hype without a named workflow.","Test one rule with a colleague before adopting it.","Keep the final customer promise human."]],
 }
 const socialStories: Record<string, SocialStory[]> = {
   "camp-preorder-launch": [
@@ -139,6 +142,14 @@ const socialStories: Record<string, SocialStory[]> = {
     ["facebook","book2-cover.jpg","The first chapter is for sharing","Which decision would you never automate?",
       "We’re collecting answers for the launch of The Ten Commandments for the AI Age. Add yours in the comments.",
       ["Name the decision.","Tell us who it affects.","Share the question you’d ask first."]],
+  ],
+  "camp-daily-ai-trend-posts": [
+    ["instagram","wo-campaign-08-a-day-with-ikicrew.jpg","One AI trend, one practical rule","Twenty headlines landed overnight. Only one changes how a small team runs Monday.",
+      "Turn daily AI noise into a five-minute habit with The Ten Commandments for the AI Age.",
+      ["Pick one workflow that drains your morning.","Let AI prepare the rough brief.","Keep the judgment call with your team."]],
+    ["facebook","art-source-check.jpg","Before sharing an AI forecast","A confident chart still needs a real date and an original source.",
+      "Before forwarding today’s viral AI claim, try this 30-second check from Book 2.",
+      ["Find the original report.","Check when the data was collected.","Ask what changed since publication."]],
   ],
 }
 
@@ -477,7 +488,6 @@ export function createSeedContentItems(
   if (orgSlug === "workoptional-ai") {
     const details = createDefaultCampaignDetailState().byCampaignId
     for (const campaign of createDefaultProjectCampaignsState(bookId).campaigns) {
-      if (campaign.id === TREND_ID) continue
       const stories=socialStories[campaign.id] ?? []
       const ready=readyStories[campaign.id]
       for (const [i,story] of (ready?[...stories,ready]:stories).entries()) {
@@ -493,10 +503,90 @@ export function createSeedContentItems(
           metrics:null,liveUrl:null,createdAt:instant,updatedAt:instant,
         })
       }
-      for (const output of details[campaign.id].deliverables) {
+      for (const output of details[campaign.id]?.deliverables ?? []) {
         items.push(campaignPost(orgSlug, campaign, output, bookName))
       }
     }
+    items.push(
+      {
+        id: "archive-book1-01",
+        orgSlug,
+        projectId: bookId,
+        projectName: bookName,
+        campaignId: "camp-investing-archive",
+        campaignName: "Book 1 · Ten Commandments of Investing (Archive)",
+        platform: "facebook",
+        format: "Post",
+        title: "Book 1 Reader Guide: Three timeless habits before every decision",
+        copy: "Thank you to every reader circle who joined San Eng’s Book 1 study series.\n\n• Write down your assumptions before looking at headlines.\n• Separate signal from short-term noise.\n• Review outcomes calmly once a quarter.\n\nExplore the archive at workoptional.ai/book.",
+        mediaUrl: media("book2-three-books.jpg"),
+        originType: "campaign",
+        originLabel: "Book 1 · Ten Commandments of Investing (Archive)",
+        originHref: "/workoptional-ai?section=campaigns#campaigns/camp-investing-archive",
+        author: "Inky",
+        approvalStatus: "approved",
+        releaseStatus: "published",
+        scheduledDate: "2026-11-12",
+        scheduledTime: "09:00",
+        liveUrl: "https://facebook.com/workoptional/posts/book1-reader-guide",
+        metrics: publishedMetrics(14200, 684, 73, 412),
+        reviewerNote: null,
+        createdAt: "2026-11-10T08:00:00Z",
+        updatedAt: "2026-11-12T09:15:00Z",
+      },
+      {
+        id: "archive-book1-02",
+        orgSlug,
+        projectId: bookId,
+        projectName: bookName,
+        campaignId: "camp-investing-archive",
+        campaignName: "Book 1 · Ten Commandments of Investing (Archive)",
+        platform: "email",
+        format: "Newsletter",
+        title: "Author Notes: Why Book 1’s discipline led directly to Book 2",
+        copy: "Dear reader,\n\nWhen we closed the Book 1 reading circle in November, one question came up in every city: how do those same calm decision habits apply when AI enters every workday?\n\nThat question became The Ten Commandments for the AI Age.\n\nRead the full archive at workoptional.ai/book.",
+        mediaUrl: media("authors-meet.jpg"),
+        originType: "campaign",
+        originLabel: "Book 1 · Ten Commandments of Investing (Archive)",
+        originHref: "/workoptional-ai?section=campaigns#campaigns/camp-investing-archive",
+        author: "Ollie",
+        approvalStatus: "approved",
+        releaseStatus: "published",
+        scheduledDate: "2026-11-19",
+        scheduledTime: "08:30",
+        liveUrl: "https://workoptional.ai/newsletter/book1-to-book2-notes",
+        metrics: publishedMetrics(9840, 412, 54, 628),
+        reviewerNote: null,
+        createdAt: "2026-11-17T08:00:00Z",
+        updatedAt: "2026-11-19T08:45:00Z",
+      },
+      {
+        id: "archive-book1-03",
+        orgSlug,
+        projectId: bookId,
+        projectName: bookName,
+        campaignId: "camp-investing-archive",
+        campaignName: "Book 1 · Ten Commandments of Investing (Archive)",
+        platform: "website",
+        format: "Article",
+        title: "Book 1 Study Group Highlights & Reader Takeaways",
+        copy: "A summary of the top reader discussions from our Autumn 2026 Book 1 study circles across Singapore, Kuala Lumpur, and Hong Kong — including downloadable worksheets for leadership teams.",
+        mediaUrl: media("wo-campaign-12-learn-transform-invest.jpg"),
+        originType: "campaign",
+        originLabel: "Book 1 · Ten Commandments of Investing (Archive)",
+        originHref: "/workoptional-ai?section=campaigns#campaigns/camp-investing-archive",
+        author: "Inky",
+        approvalStatus: "approved",
+        releaseStatus: "published",
+        scheduledDate: "2026-11-26",
+        scheduledTime: "10:00",
+        liveUrl: "https://workoptional.ai/book1-study-group-highlights",
+        metrics: publishedMetrics(11350, 329, 38, 790),
+        reviewerNote: null,
+        createdAt: "2026-11-24T08:00:00Z",
+        updatedAt: "2026-11-26T10:15:00Z",
+      },
+    )
     if (includeTrend) trends.forEach(([platform, format, title, copy, file], i) => items.push({
       id: "trend-book2-" + i, orgSlug, projectId: bookId, projectName: bookName,
       platform, format, title, copy, campaignId: TREND_ID, campaignName: ENGINE, mediaUrl: media(file),
@@ -813,6 +903,11 @@ const outputArt: Record<string,string> = {
   "deliv-out-302":"authors-meet.jpg",
   "deliv-out-303":"book2-cover.jpg",
   "deliv-out-304":"wo-campaign-05-the-reading-ritual.jpg",
+  "deliv-trd-01":"art-roots-signals.jpg",
+  "deliv-trd-02":"art-source-check.jpg",
+  "deliv-trd-03":"wo-campaign-08-a-day-with-ikicrew.jpg",
+  "deliv-trd-04":"book2-reading-desk.jpg",
+  "deliv-trd-05":"book2-cover.jpg",
 }
 
 export function campaignPost(orgSlug: string, campaign: ProjectCampaign, output: CampaignDeliverable, projectName = DEFAULT_BOOK2_PROJECT_NAME): ContentItem {

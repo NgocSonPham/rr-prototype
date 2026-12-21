@@ -71,8 +71,8 @@ describe("Slice P3: Project Campaigns x Workflows, Omnichannel Conversations & S
     expect(html).toContain("Campaign Overview")
     expect(html).toContain("Goals &amp; Progress")
     expect(html).not.toContain("campaign-wf-toggle-")
-    expect(html).toContain(`/${ORG.slug}?section=workflows&amp;workflow=wf-daily-trend-20-posts`)
-    expect(html).not.toContain("workflow=wf-high-retention-video")
+    expect(html).toContain(`/${ORG.slug}?section=workflows&amp;workflow=wf-high-retention-video`)
+    expect(html).not.toContain("workflow=wf-daily-trend-20-posts")
     expect(html).not.toContain("$")
     expect(html).not.toMatch(EMOJI_RE)
 

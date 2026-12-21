@@ -3,14 +3,16 @@ import { approveShortlist, activateTrendCampaign, filterContentItems, groupPosts
 
 it("filters group and type, saves a new version, and restores both channel and copy", () => {
   const scope = {activeProjectId:null, canSeeAllProjects:true, allowedProjectIds:[]}
-  expect(loadContentItems("workoptional-ai").some(p=>p.campaignId===TREND_ID)).toBe(false)
+  const initialItems = loadContentItems("workoptional-ai")
+  const baseline = initialItems.filter(p=>p.campaignId===TREND_ID).length
+  const baselineCarousels = filterContentItems(initialItems, scope, { campaign:TREND_ID, contentType:"Carousel" }).length
   activateTrendCampaign("workoptional-ai","workoptional-book-2","Book 2")
-  expect(loadContentItems("workoptional-ai").some(p=>p.campaignId===TREND_ID)).toBe(false)
+  expect(loadContentItems("workoptional-ai").filter(p=>p.campaignId===TREND_ID).length).toBe(baseline)
   approveShortlist("workoptional-ai",{id:TREND_ID,name:"Book 2",projectId:"workoptional-book-2"},[0,1,2,3,4])
   const items = loadContentItems("workoptional-ai")
   const posts = filterContentItems(items, scope, { campaign:TREND_ID, contentType:"Carousel" })
-  expect(posts).toHaveLength(1)
-  expect(groupPosts(items).find(g=>g.key===TREND_ID)?.items).toHaveLength(5)
+  expect(posts).toHaveLength(baselineCarousels + 1)
+  expect(groupPosts(items).find(g=>g.key===TREND_ID)?.items).toHaveLength(baseline + 5)
   const original = posts[0]
   const changed = savePostVersion(original,revisePost(original,"Adapt for Facebook"))!
   expect(changed.platform).toBe("facebook")
