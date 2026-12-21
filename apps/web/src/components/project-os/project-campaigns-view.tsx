@@ -185,8 +185,9 @@ function CampaignSummary({orgSlug,campaign,workflows}: {
   )
 
   return (
-        <div className="@container min-h-0 overflow-y-auto text-[13px]"><div className="grid @min-[650px]:grid-cols-2">
-          <section className="space-y-4 p-5">
+        <div className="@container flex min-h-0 flex-1 overflow-y-auto text-[13px] @min-[650px]:overflow-hidden">
+          <div className="grid min-h-0 w-full flex-1 @min-[650px]:grid-cols-2">
+          <section className="min-h-0 space-y-4 p-5 @min-[650px]:overflow-y-auto @min-[650px]:overscroll-contain">
             <h3 className="text-base font-semibold">Campaign Overview</h3>
             <div><p className="mb-1 font-medium text-muted-foreground">{campaign.timeframe}</p>{campaign.goal}</div>
             <dl className="space-y-3">
@@ -201,7 +202,7 @@ function CampaignSummary({orgSlug,campaign,workflows}: {
               </dd></div>
             </dl>
           </section>
-          <section className="space-y-4 bg-muted/35 p-5 @min-[650px]:border-l">
+          <section className="min-h-0 space-y-4 bg-muted/35 p-5 @min-[650px]:overflow-y-auto @min-[650px]:overscroll-contain @min-[650px]:border-l">
             <h3 className="text-base font-semibold">Goals &amp; Progress</h3>
             {detail?.goals.map(goal=><div key={goal.id}>
               <div className="mb-1.5 flex items-start justify-between gap-2 text-xs">
@@ -271,9 +272,9 @@ function CampaignQuickPreviewModal({
         aria-modal="true"
         aria-label={campaign.name}
         data-testid="campaign-quick-preview-modal"
-        className="flex max-h-[92dvh] w-full max-w-[820px] flex-col overflow-hidden rounded-2xl border border-border-strong/75 bg-card shadow-2xl"
+        className="flex h-[min(86dvh,760px)] w-full max-w-[840px] flex-col overflow-hidden rounded-2xl border border-border-strong/75 bg-card shadow-2xl"
       >
-        <div className="flex items-start justify-between gap-3 border-b border-border/75 px-5 py-3.5">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border/75 px-5 py-3.5">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
               <ChangeStatus status={campaign.status} choose={onStatusChange}/>
@@ -297,7 +298,7 @@ function CampaignQuickPreviewModal({
         </div>
 
         <CampaignSummary orgSlug={orgSlug} campaign={campaign} workflows={workflows}/>
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t bg-muted/25 px-5 py-4">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t bg-muted/25 px-5 py-3.5">
           <button
             type="button"
             onClick={onClose}
