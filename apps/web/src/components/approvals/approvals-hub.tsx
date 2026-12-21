@@ -1277,81 +1277,114 @@ export function ApprovalsHub({
     const activeNow = nowRows.find((r) => r.key === selectedNowKey) ?? nowRows[0] ?? null
     const nextNowKey = (excludeKey: string) => nowRows.find((r) => r.key !== excludeKey)?.key ?? ""
 
-    const scheduledPosts = contentItems
+    const nextScheduledPost = contentItems
       .filter(
         (p) =>
           p.approvalStatus === "approved" &&
           p.releaseStatus === "scheduled" &&
-          (!lockedProjectFilter || p.projectId === lockedProjectFilter) &&
-          `${p.title} ${p.copy} ${groupFor(p).groupTitle}`.toLowerCase().includes(q),
+          (p.platform === "linkedin" || p.platform === "facebook" || p.platform === "instagram") &&
+          (!lockedProjectFilter || p.projectId === lockedProjectFilter),
       )
       .sort((a, b) =>
         `${a.scheduledDate ?? "9999"} ${a.scheduledTime ?? "99:99"}`.localeCompare(
           `${b.scheduledDate ?? "9999"} ${b.scheduledTime ?? "99:99"}`,
         ),
-      )
+      )[0]
 
     type UpcomingAction = {
       id: string
-      kind: "Scheduled reply" | "Scheduled run" | "Follow-up"
+      kind: "Live session" | "Scheduled reply" | "Auto-publish" | "Weekly sign-off"
       title: string
+      whatYouNeed: string
       subtitle: string
+      previewLabel: string
       preview: string
       when: string
-      agentId: "scout" | "coco" | "closer" | "bea"
+      agentId: "scout" | "coco" | "closer" | "bea" | "ollie"
       agentName: string
       href: string
+      ctaLabel: string
+      post?: ContentItem
     }
     const allScheduledActions: UpcomingAction[] = [
       {
+        id: "up-live-qa",
+        kind: "Live session",
+        title: "Book 2 Chapter 1 Q&A Livestream (Facebook & YouTube)",
+        whatYouNeed: "Join live on camera for 20 minutes with San Eng. Ollie already prepared the 5 reader questions and pinned checkout link.",
+        subtitle: "Book 2 Pre-Order Launch · Hosted with Ollie & Coco",
+        previewLabel: "Live run-of-show (prepared by Ollie)",
+        preview:
+          "00:00 — Welcome & why we wrote The Ten Commandments for the AI Age\n05:00 — Live Q&A: top 3 questions collected from early readers\n15:00 — How to get Chapter 1 free + charity pre-order link pinned in chat\n20:00 — Wrap-up (Coco auto-replies to follow-up comments after stream)",
+        when: "Tomorrow · 20:00",
+        agentId: "ollie",
+        agentName: "Ollie & Coco",
+        href: `/${org.slug}?section=campaigns#campaigns/camp-preorder-launch`,
+        ctaLabel: "Open campaign brief →",
+      },
+      {
         id: "up-reply-maya",
         kind: "Scheduled reply",
-        title: "Send bulk-order shipping & quote reply to Maya Chen (250 copies)",
+        title: "Auto-reply bulk-order quote to Maya Chen (250 copies)",
+        whatYouNeed: "Cleo will send this reply automatically at 09:00 tomorrow. Review now only if you want to adjust the quote or pause sending.",
         subtitle: "Customer Inbox · Website chat · Coco & Cleo",
+        previewLabel: "Scheduled reply draft",
         preview:
-          "Hi Maya — thank you for your inquiry for 250 copies of The Ten Commandments for the AI Age for your Singapore leadership summit. We have reserved the charity-tier bulk rate and attached the shipping timeline for delivery ahead of 23 Feb 2027.",
+          "Hi Maya — thank you for your inquiry for 250 copies of The Ten Commandments for the AI Age for your Singapore leadership summit. We have reserved the charity-tier bulk rate and attached the delivery timeline ahead of 23 Feb 2027.",
         when: "Tomorrow · 09:00",
-        agentId: "coco",
-        agentName: "Coco & Cleo",
-        href: `/${org.slug}?section=conversations`,
-      },
-      {
-        id: "up-run-daily-trend",
-        kind: "Scheduled run",
-        title: "Daily 20-Trend Research & Idea Shortlist",
-        subtitle: "Book 2 Pre-Order Launch · Scout",
-        preview:
-          "Scout will scan AI leadership discussions, book-club threads, and founder newsletters, score the top 20 emerging angles against WorkOptional's Brand Kit, and send a 10-idea shortlist into Need you → Now for your sign-off.",
-        when: "Tomorrow · 07:00",
-        agentId: "scout",
-        agentName: "Scout",
-        href: `/${org.slug}?section=campaigns#campaigns/camp-preorder-launch`,
-      },
-      {
-        id: "up-followup-julian",
-        kind: "Follow-up",
-        title: "Follow up on San Eng Asia keynote availability with Julian Park",
-        subtitle: "San Eng Asia Keynote & Bulk-Order Drive · Cleo",
-        preview:
-          "Hi Julian — checking back in on the March Singapore fireside dates we shared for San Eng. Happy to lock the Q&A outline and coordinate the 150-copy attendee book bundle whenever your team is ready.",
-        when: "Dec 23 · 10:00",
         agentId: "closer",
         agentName: "Cleo",
         href: `/${org.slug}?section=conversations`,
+        ctaLabel: "Open in Customer Inbox →",
+      },
+      ...(nextScheduledPost
+        ? [
+            {
+              id: `up-post-${nextScheduledPost.id}`,
+              kind: "Auto-publish" as const,
+              title: `Auto-publish on ${channelMeta[nextScheduledPost.platform].label}: ${nextScheduledPost.title}`,
+              whatYouNeed: "Already approved — Bea will publish this automatically on schedule. Edit now only if you want a last-minute tweak.",
+              subtitle: `${groupFor(nextScheduledPost).groupTitle} · Bea`,
+              previewLabel: "Approved post preview",
+              preview: nextScheduledPost.copy,
+              when: nextScheduledPost.scheduledDate
+                ? `${nextScheduledPost.scheduledDate}${nextScheduledPost.scheduledTime ? ` · ${nextScheduledPost.scheduledTime}` : ""}`
+                : "Dec 22 · 09:00",
+              agentId: "bea" as const,
+              agentName: "Bea",
+              href: `/${org.slug}?section=schedule`,
+              ctaLabel: "View in Schedule →",
+              post: nextScheduledPost,
+            },
+          ]
+        : []),
+      {
+        id: "up-weekly-review",
+        kind: "Weekly sign-off",
+        title: "Review & approve next week's 5 social posts",
+        whatYouNeed: "Scout and Inky will finish Week 2's 5 drafts on Thursday evening. A 5-minute approval on Friday morning keeps next week's queue full.",
+        subtitle: "Book 2 Pre-Order Launch · Scout & Inky",
+        previewLabel: "What will arrive in Need you → Now",
+        preview:
+          "• 2 LinkedIn founder reflections (San Eng voice)\n• 2 Facebook community discussion posts\n• 1 Instagram carousel (Chapter 2 visual quote)\nAll posts follow your WorkOptional Brand Kit.",
+        when: "Fri · 09:00",
+        agentId: "scout",
+        agentName: "Scout & Inky",
+        href: `/${org.slug}?section=campaigns#campaigns/camp-preorder-launch`,
+        ctaLabel: "View campaign schedule →",
       },
     ]
     const scheduledActions = allScheduledActions.filter((a) =>
-      `${a.title} ${a.subtitle} ${a.kind}`.toLowerCase().includes(q),
+      `${a.title} ${a.subtitle} ${a.kind} ${a.whatYouNeed}`.toLowerCase().includes(q),
     )
 
-    type UpcomingRow =
-      | { key: string; kind: "action"; action: UpcomingAction }
-      | { key: string; kind: "post"; post: ContentItem }
+    type UpcomingRow = { key: string; kind: "action"; action: UpcomingAction }
 
-    const upcomingRows: UpcomingRow[] = [
-      ...scheduledActions.map((action) => ({ key: `act:${action.id}`, kind: "action" as const, action })),
-      ...scheduledPosts.map((post) => ({ key: `post:${post.id}`, kind: "post" as const, post })),
-    ]
+    const upcomingRows: UpcomingRow[] = scheduledActions.map((action) => ({
+      key: `act:${action.id}`,
+      kind: "action" as const,
+      action,
+    }))
     const upcomingTotal = upcomingRows.length
     const activeUpcoming = upcomingRows.find((r) => r.key === selectedUpcomingKey) ?? upcomingRows[0] ?? null
 
@@ -1616,47 +1649,15 @@ export function ApprovalsHub({
               >
                 {upcomingRows.map((row) => {
                   const selected = activeUpcoming?.key === row.key
-                  if (row.kind === "action") {
-                    const act = row.action
-                    return (
-                      <button
-                        key={row.key}
-                        type="button"
-                        aria-pressed={selected}
-                        onClick={() => setSelectedUpcomingKey(row.key)}
-                        className={cn(
-                          "flex w-full cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition",
-                          selected
-                            ? "border-zinc-300 bg-white shadow-2xs"
-                            : "border-transparent bg-card/60 hover:border-border/70 hover:bg-card",
-                        )}
-                      >
-                        <AgentArt size={30} id={act.agentId} />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="inline-flex items-center rounded bg-sky-50 px-1.5 py-0.5 text-[10.5px] font-medium text-sky-800">
-                              {act.kind}
-                            </span>
-                            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
-                              <ClockIcon className="size-3" aria-hidden="true" />
-                              {act.when}
-                            </span>
-                          </div>
-                          <p className="mt-1 truncate text-[13px] font-semibold text-foreground">
-                            {act.title}
-                          </p>
-                          <p className="mt-0.5 truncate text-[11.5px] text-muted-foreground">
-                            {act.subtitle}
-                          </p>
-                        </div>
-                      </button>
-                    )
-                  }
-                  const post = row.post
-                  const group = groupFor(post)
-                  const when = post.scheduledDate
-                    ? `${post.scheduledDate}${post.scheduledTime ? ` · ${post.scheduledTime}` : ""}`
-                    : "Scheduled"
+                  const act = row.action
+                  const badgeTone =
+                    act.kind === "Live session"
+                      ? "bg-rose-50 text-rose-700"
+                      : act.kind === "Scheduled reply"
+                        ? "bg-sky-50 text-sky-800"
+                        : act.kind === "Auto-publish"
+                          ? "bg-emerald-50 text-emerald-800"
+                          : "bg-amber-50 text-amber-800"
                   return (
                     <button
                       key={row.key}
@@ -1670,32 +1671,30 @@ export function ApprovalsHub({
                           : "border-transparent bg-card/60 hover:border-border/70 hover:bg-card",
                       )}
                     >
-                      {post.mediaUrl ? (
+                      {act.post?.mediaUrl ? (
                         <AssetImg
-                          src={post.mediaUrl}
+                          src={act.post.mediaUrl}
                           alt=""
-                          className="size-10 shrink-0 rounded-lg object-cover"
+                          className="size-9 shrink-0 rounded-lg object-cover"
                         />
                       ) : (
-                        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-sky-50 text-sky-700">
-                          <ClockIcon className="size-4" aria-hidden="true" />
-                        </span>
+                        <AgentArt size={30} id={act.agentId} />
                       )}
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="inline-flex items-center rounded bg-sky-50 px-1.5 py-0.5 text-[10.5px] font-medium text-sky-800">
-                            {channelMeta[post.platform].label}
+                          <span className={cn("inline-flex items-center rounded px-1.5 py-0.5 text-[10.5px] font-medium", badgeTone)}>
+                            {act.kind}
                           </span>
                           <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
                             <ClockIcon className="size-3" aria-hidden="true" />
-                            {when}
+                            {act.when}
                           </span>
                         </div>
-                        <p className="mt-1 truncate text-[13px] font-semibold text-foreground">
-                          {post.title}
+                        <p className="mt-1 line-clamp-2 text-[13px] font-semibold leading-snug text-foreground">
+                          {act.title}
                         </p>
                         <p className="mt-0.5 truncate text-[11.5px] text-muted-foreground">
-                          {group.groupTitle}
+                          {act.subtitle}
                         </p>
                       </div>
                     </button>
@@ -1704,60 +1703,14 @@ export function ApprovalsHub({
               </nav>
 
               <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
-                {activeUpcoming?.kind === "post" ? (
+                {activeUpcoming ? (
                   <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-white">
-                    <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-2.5">
-                      <div className="min-w-0">
-                        <p className="truncate text-[13.5px] font-semibold text-foreground">
-                          {activeUpcoming.post.title}
-                        </p>
-                        <p className="truncate text-[11.5px] text-muted-foreground">
-                          Scheduled · {channelMeta[activeUpcoming.post.platform].label}
-                          {activeUpcoming.post.scheduledDate
-                            ? ` · ${activeUpcoming.post.scheduledDate}${activeUpcoming.post.scheduledTime ? ` at ${activeUpcoming.post.scheduledTime}` : ""}`
-                            : ""}
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setDetailItemId(activeUpcoming.post.id)}
-                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-[12px] font-medium text-foreground hover:bg-muted"
-                        >
-                          <Maximize2Icon className="size-3.5" aria-hidden="true" />
-                          <span>Expand</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditorId(activeUpcoming.post.id)}
-                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-[12px] font-medium text-foreground hover:bg-muted"
-                        >
-                          <PencilIcon className="size-3.5" aria-hidden="true" />
-                          <span>Edit with Ikigai</span>
-                        </button>
-                      </div>
-                    </header>
-                    <div className="min-h-0 flex-1 overflow-y-auto bg-zinc-100/75 p-4">
-                      <div className="mx-auto max-w-xl">
-                        <BrandPostPreviewCard
-                          platform={activeUpcoming.post.platform}
-                          title=""
-                          copy={activeUpcoming.post.copy}
-                          mediaUrl={activeUpcoming.post.mediaUrl}
-                          mediaUrls={activeUpcoming.post.mediaUrls}
-                          className="border border-zinc-200/80 bg-white shadow-xs"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                ) : activeUpcoming?.kind === "action" ? (
-                  <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-white">
-                    <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
+                    <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
                       <div className="flex min-w-0 items-center gap-3">
                         <AgentArt size={34} id={activeUpcoming.action.agentId} />
                         <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="inline-flex items-center rounded bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-800">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="inline-flex items-center rounded bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-800">
                               {activeUpcoming.action.kind}
                             </span>
                             <span className="inline-flex items-center gap-1 text-[12px] font-medium text-muted-foreground">
@@ -1770,27 +1723,74 @@ export function ApprovalsHub({
                           </p>
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => onNavigateCompany?.(activeUpcoming.action.href)}
-                        className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-[12px] font-semibold text-primary-foreground hover:bg-primary/90"
-                      >
-                        <span>Open in workspace →</span>
-                      </button>
+                      <div className="flex shrink-0 items-center gap-2">
+                        {activeUpcoming.action.post && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setDetailItemId(activeUpcoming.action.post!.id)}
+                              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-[12px] font-medium text-foreground hover:bg-muted"
+                            >
+                              <Maximize2Icon className="size-3.5" aria-hidden="true" />
+                              <span>Expand</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditorId(activeUpcoming.action.post!.id)}
+                              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-[12px] font-medium text-foreground hover:bg-muted"
+                            >
+                              <PencilIcon className="size-3.5" aria-hidden="true" />
+                              <span>Edit with Ikigai</span>
+                            </button>
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => onNavigateCompany?.(activeUpcoming.action.href)}
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-[12px] font-semibold text-primary-foreground hover:bg-primary/90"
+                        >
+                          <span>{activeUpcoming.action.ctaLabel}</span>
+                        </button>
+                      </div>
                     </header>
-                    <div className="min-h-0 flex-1 overflow-y-auto bg-zinc-100/60 p-5">
-                      <div className="mx-auto max-w-2xl rounded-xl border border-border/80 bg-white p-5 shadow-2xs">
-                        <p className="text-[11.5px] font-semibold uppercase tracking-wide text-muted-foreground">
-                          Scheduled payload preview
-                        </p>
-                        <p className="mt-2.5 text-[14px] leading-relaxed text-foreground">
-                          {activeUpcoming.action.preview}
-                        </p>
-                        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border/70 pt-3 text-[12px] text-muted-foreground">
-                          <span>Assigned: <strong className="font-medium text-foreground">{activeUpcoming.action.agentName}</strong></span>
-                          <span>•</span>
-                          <span>{activeUpcoming.action.subtitle}</span>
+
+                    <div className="min-h-0 flex-1 overflow-y-auto bg-zinc-100/65 p-5">
+                      <div className="mx-auto max-w-2xl space-y-4">
+                        <div className="rounded-xl border border-amber-200/80 bg-amber-50/70 px-4 py-3.5">
+                          <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-900">
+                            What you need to do
+                          </p>
+                          <p className="mt-1 text-[13.5px] leading-relaxed text-amber-950">
+                            {activeUpcoming.action.whatYouNeed}
+                          </p>
                         </div>
+
+                        {activeUpcoming.action.post ? (
+                          <BrandPostPreviewCard
+                            platform={activeUpcoming.action.post.platform}
+                            title=""
+                            copy={activeUpcoming.action.post.copy}
+                            mediaUrl={activeUpcoming.action.post.mediaUrl}
+                            mediaUrls={activeUpcoming.action.post.mediaUrls}
+                            className="border border-zinc-200/80 bg-white shadow-xs"
+                          />
+                        ) : (
+                          <div className="rounded-xl border border-border/80 bg-white p-5 shadow-2xs">
+                            <p className="text-[11.5px] font-semibold uppercase tracking-wide text-muted-foreground">
+                              {activeUpcoming.action.previewLabel}
+                            </p>
+                            <p className="mt-2.5 whitespace-pre-line text-[13.5px] leading-relaxed text-foreground">
+                              {activeUpcoming.action.preview}
+                            </p>
+                            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border/70 pt-3 text-[12px] text-muted-foreground">
+                              <span>
+                                Handled by <strong className="font-medium text-foreground">{activeUpcoming.action.agentName}</strong>
+                              </span>
+                              <span>·</span>
+                              <span>{activeUpcoming.action.subtitle}</span>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
