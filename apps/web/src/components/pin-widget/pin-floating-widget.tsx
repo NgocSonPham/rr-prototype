@@ -29,6 +29,7 @@ import { cn } from "../../lib/utils"
 import { Portrait } from "../assistant/portrait"
 import { useAssistant } from "../assistant/state"
 import { FIXED_AGENT_TEAM } from "../shell/agent-team"
+import { IKIGAI_VOICE_PROMPT_EVENT } from "../shell/ikigai-dock"
 import { AgentSteps, type PostActivity, UserPrompt, usePostPrompt } from "../content-os/post-prompt"
 import { ChatComposer, ChatMarkdown } from "../chat"
 import { extractDocumentArtifact } from "../chat/artifact-utils"
@@ -343,6 +344,21 @@ export function PinFloatingWidget({
     },
     [assistant, busy, onSendPrompt, screenCtx, shareContext, attachments, orgSlug],
   )
+
+  const submitPromptRef = React.useRef(submitPrompt)
+  React.useEffect(() => {
+    submitPromptRef.current = submitPrompt
+  }, [submitPrompt])
+
+  React.useEffect(() => {
+    const onVoicePrompt = (event: Event) => {
+      const detail = (event as CustomEvent<{ text?: string }>).detail
+      const spoken = detail?.text?.trim()
+      if (spoken) void submitPromptRef.current(spoken)
+    }
+    window.addEventListener(IKIGAI_VOICE_PROMPT_EVENT, onVoicePrompt)
+    return () => window.removeEventListener(IKIGAI_VOICE_PROMPT_EVENT, onVoicePrompt)
+  }, [])
 
   const sendAction = (event: React.MouseEvent<HTMLButtonElement>) => void submitPrompt(event.currentTarget.value)
   const chipLabel = getScreenContextChipLabel(screenCtx)
