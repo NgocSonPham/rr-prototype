@@ -48,7 +48,7 @@ export const CONNECTOR_OPTIONS = [
 export function normalizeWorkflowAgentIdToArtId(agentId: string): AgentId {
   const clean = agentId.trim().toLowerCase()
   if (clean === "cleo") return "closer"
-  if (clean === "milo") return "inky"
+  if (clean === "milo" || clean === "ikigai") return "chief"
   if (clean === "vero") return "bea"
   const found = FIXED_AGENT_TEAM.find((a) => a.id === clean)
   return found ? found.id : "chief"
@@ -61,8 +61,8 @@ export function resolveWorkflowAgentMeta(agentId: string): {
   role: string
 } {
   const clean = agentId.trim().toLowerCase()
-  if (clean === "milo") {
-    return { id: agentId, artId: "inky", name: "Ikigai", role: "Visual Art Director" }
+  if (clean === "milo" || clean === "ikigai") {
+    return { id: agentId, artId: "chief", name: "Ikigai", role: "Visual Art Director" }
   }
   if (clean === "vero") {
     return { id: agentId, artId: "bea", name: "Vero", role: "Brand QA Guardian" }

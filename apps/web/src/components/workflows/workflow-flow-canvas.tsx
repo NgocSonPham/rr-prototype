@@ -1017,15 +1017,7 @@ export function WorkflowFlowCanvas({
                     strokeWidth={2.6}
                     strokeDasharray="6 6"
                     strokeLinecap="round"
-                  >
-                    <animate
-                      attributeName="stroke-dashoffset"
-                      from="24"
-                      to="0"
-                      dur="0.9s"
-                      repeatCount="indefinite"
-                    />
-                  </path>
+                  />
                 )}
               </g>
             ))}

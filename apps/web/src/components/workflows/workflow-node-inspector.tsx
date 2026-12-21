@@ -75,7 +75,7 @@ function extractTimeFromCron(cronExpr?: string): string {
   return "07:00"
 }
 
-export function WorkflowNodeInspector({
+export const WorkflowNodeInspector = React.memo(function WorkflowNodeInspector({
   orgSlug = "workoptional",
   workflow,
   canEdit,
@@ -545,7 +545,16 @@ export function WorkflowNodeInspector({
                           key={member.id}
                           type="button"
                           disabled={!canEdit}
-                          onClick={() => onUpdateStep(selectedStep.id, { agentId: wfAgentId })}
+                          onClick={() => {
+                            const updatedName = selectedStep.name.replace(
+                              /^(Ikigai|Ollie|Scout|Inky|Bea|Zip|Coco|Cleo|Milo|Vero)\s*([—–-]\s*)/i,
+                              `${member.name} $2`,
+                            )
+                            onUpdateStep(selectedStep.id, {
+                              agentId: wfAgentId,
+                              ...(updatedName !== selectedStep.name ? { name: updatedName } : {}),
+                            })
+                          }}
                           className={cn(
                             "inline-flex cursor-pointer items-center gap-1.5 rounded-full border py-1 pr-2.5 pl-1 text-[11.5px] transition-colors",
                             active
@@ -814,7 +823,7 @@ export function WorkflowNodeInspector({
       )}
     </div>
   )
-}
+})
 
 function QualityGateInspectorForm({
   step,

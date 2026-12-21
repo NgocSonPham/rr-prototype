@@ -184,14 +184,14 @@ export function WorkflowStudio({
       return
     }
 
-    // Animate execution visibly node-by-node across the canvas like n8n.
+    // Smooth, lightweight step-by-step execution highlight across the canvas.
     effective.forEach((step, idx) => {
       const id = window.setTimeout(() => {
         setRunningStepId(step.id)
-      }, idx * 320)
+      }, idx * 220)
       runTimersRef.current.push(id)
     })
-    const doneTimer = window.setTimeout(finishRun, effective.length * 320 + 180)
+    const doneTimer = window.setTimeout(finishRun, effective.length * 220 + 160)
     runTimersRef.current.push(doneTimer)
   }, [org, workflow, expiredConnectorIds, simulateQualityRework])
 
@@ -301,32 +301,61 @@ export function WorkflowStudio({
     setNotice({ tone: "info", text: `Added ${nextStep.name} to draft.` })
   }
 
-  const handleDuplicateStep = (stepId: string) => {
-    if (!canAdmin) return
-    const target = steps.find((s) => s.id === stepId)
-    if (!target) return
-    const cloned = {
-      ...target,
-      id: `step-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-      name: `${target.name} (Copy)`,
-      position: undefined,
-    }
-    addWorkflowStep(org.slug, workflow.id, cloned, stepId)
-    setSelection({ kind: "step", stepId: cloned.id })
-    setInspectorOpen(true)
-    setNotice({ tone: "info", text: `Duplicated "${target.name}" into draft.` })
-  }
+  const handleCloseInspector = React.useCallback(() => setInspectorOpen(false), [])
+  const handleUpdateStepCb = React.useCallback(
+    (stepId: string, patch: Parameters<typeof updateWorkflowStep>[3]) => {
+      updateWorkflowStep(org.slug, workflow.id, stepId, patch)
+    },
+    [org.slug, workflow.id],
+  )
+  const handleUpdateTriggerCb = React.useCallback(
+    (triggerId: string, patch: Parameters<typeof updateTriggerBinding>[3]) => {
+      updateTriggerBinding(org.slug, workflow.id, triggerId, patch)
+    },
+    [org.slug, workflow.id],
+  )
+  const handleOpenConnectorsCb = React.useCallback(
+    () => onNavigateCompany?.(`/${org.slug}?section=connectors`),
+    [onNavigateCompany, org.slug],
+  )
 
-  const handleDeleteStep = (stepId: string) => {
-    if (!canAdmin) return
-    removeWorkflowStep(org.slug, workflow.id, stepId)
-    if (selection.kind === "step" && selection.stepId === stepId) {
-      const remaining = steps.filter((s) => s.id !== stepId)
-      if (remaining[0]) setSelection({ kind: "step", stepId: remaining[0].id })
-      else setInspectorOpen(false)
-    }
-    setNotice({ tone: "info", text: "Removed step from draft." })
-  }
+  const handleDuplicateStep = React.useCallback(
+    (stepId: string) => {
+      if (!canAdmin) return
+      const currentSteps = getEffectiveWorkflowSteps(workflow)
+      const target = currentSteps.find((s) => s.id === stepId)
+      if (!target) return
+      const cloned = {
+        ...target,
+        id: `step-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+        name: `${target.name} (Copy)`,
+        position: undefined,
+      }
+      addWorkflowStep(org.slug, workflow.id, cloned, stepId)
+      setSelection({ kind: "step", stepId: cloned.id })
+      setInspectorOpen(true)
+      setNotice({ tone: "info", text: `Duplicated "${target.name}" into draft.` })
+    },
+    [canAdmin, org.slug, workflow],
+  )
+
+  const handleDeleteStep = React.useCallback(
+    (stepId: string) => {
+      if (!canAdmin) return
+      const currentSteps = getEffectiveWorkflowSteps(workflow)
+      removeWorkflowStep(org.slug, workflow.id, stepId)
+      setSelection((prev) => {
+        if (prev.kind === "step" && prev.stepId === stepId) {
+          const remaining = currentSteps.filter((s) => s.id !== stepId)
+          if (remaining[0]) return { kind: "step", stepId: remaining[0].id }
+          setInspectorOpen(false)
+        }
+        return prev
+      })
+      setNotice({ tone: "info", text: "Removed step from draft." })
+    },
+    [canAdmin, org.slug, workflow],
+  )
 
   const handlePublish = () => {
     if (!canAdmin) return
@@ -657,16 +686,12 @@ export function WorkflowStudio({
                 selection={selection}
                 expiredConnectorIds={expiredConnectorIds}
                 latestDryRun={latestDryRun}
-                onClose={() => setInspectorOpen(false)}
+                onClose={handleCloseInspector}
                 onDuplicateStep={handleDuplicateStep}
                 onDeleteStep={handleDeleteStep}
-                onUpdateStep={(stepId, patch) =>
-                  updateWorkflowStep(org.slug, workflow.id, stepId, patch)
-                }
-                onUpdateTrigger={(triggerId, patch) =>
-                  updateTriggerBinding(org.slug, workflow.id, triggerId, patch)
-                }
-                onOpenConnectors={() => onNavigateCompany?.(`/${org.slug}?section=connectors`)}
+                onUpdateStep={handleUpdateStepCb}
+                onUpdateTrigger={handleUpdateTriggerCb}
+                onOpenConnectors={handleOpenConnectorsCb}
               />
             </aside>
           </div>
