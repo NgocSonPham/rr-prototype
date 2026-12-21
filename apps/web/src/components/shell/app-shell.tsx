@@ -60,7 +60,7 @@ import { canEditContent } from "@/lib/project-settings"
 import type { Company } from "@/lib/entry-path"
 
 export const NAV: { id: View; label: string; icon: React.ElementType; group?: string; sub?: boolean; soon?: boolean }[] = [
-  { id: "inbox", label: "Approvals & Tasks", icon: ListChecks },
+  { id: "inbox", label: "Need you", icon: ListChecks },
   { id: "schedule", label: "Schedule", icon: CalendarDays },
   { id: "chats", label: "Project chats", icon: MessageSquareIcon },
   { id: "campaigns", label: "Campaigns", icon: RocketIcon },
@@ -83,7 +83,7 @@ export const VIEW_LABEL: Record<View, string> = {
   chats: "Project chats",
   campaigns: "Campaigns",
   campaign: "Book launch · Jan 15",
-  inbox: "Approvals & Tasks",
+  inbox: "Need you",
   schedule: "Schedule",
   leads: "Leads",
   conversations: "Conversations",
@@ -266,7 +266,7 @@ function ProjectController({ children, org: orgProp, orgs = [], projectId }: App
       : view === "workspace" && chatLabel
         ? chatLabel
         : view === "inbox"
-          ? "Approvals & Tasks"
+          ? "Need you"
           : view === "knowledge" && !IS_RELEASE
             ? "Project Brain"
             : VIEW_LABEL[view]
@@ -437,7 +437,7 @@ function ProjectCommands({ admin, onOpenChange }: { admin:boolean; onOpenChange:
             n.id === "campaign" && !IS_MOCK
               ? "Campaign"
               : n.id === "inbox"
-                ? "Approvals & Tasks"
+                ? "Need you"
                 : n.id === "knowledge" && !IS_RELEASE
                   ? "Project Brain"
                   : n.label

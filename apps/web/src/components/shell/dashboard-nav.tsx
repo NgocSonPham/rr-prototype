@@ -145,7 +145,7 @@ export function companyNavItems({
     // Top personal action queue (sits directly under Pin AssistantSidebar)
     {
       id: "company-tasks",
-      label: "Approvals & Tasks",
+      label: "Need you",
       icon: ListChecks,
       href: inProject && currentProject ? `${sectionBase}?section=tasks` : `${base}?tasks=mine`,
       active:

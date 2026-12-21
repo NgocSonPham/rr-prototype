@@ -16,7 +16,7 @@ export const guides: Record<string, Guide> = {
       "Repurpose for Facebook": "One myth to drop this week? AI knows best. One rule to keep? Check the source before you share. Discover all ten on 23 February at workoptional.ai/book.",
     },
   },
-  "Approvals & Tasks": {
+  "Need you": {
     greeting: "I can see your approvals. Want a summary of pending items or a final edit before sign-off?",
     actions: {
       "Summarize pending approvals": "Review the time-sensitive Book 2 posts first. Check the 23 Feb 2027 date, all three author credits and the signup link. Leave each post in draft until San approves.",

@@ -82,7 +82,7 @@ function DashboardCommandMenuContent({
             keywords={["approvals", "my tasks", "tasks", "inbox"]}
             onSelect={() => go("/" + org.slug + "?tasks=mine")}
           >
-            <ListChecks /> Approvals &amp; Tasks
+            <ListChecks /> Need you
           </CommandItem>
           <CommandItem keywords={["calendar", "schedule"]} onSelect={() => go("/" + org.slug + "?section=schedule")}>
             <CalendarDays /> Schedule

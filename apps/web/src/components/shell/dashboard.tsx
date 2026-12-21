@@ -156,7 +156,7 @@ const INITIAL_ATTENTION_RUNS_COUNT = countAttentionRuns(createInitialRuns())
 
 const COMPANY_SUBTITLES: Record<Exclude<CompanySection, "home">, string> = {
   overview: "Overview",
-  tasks: "Approvals & Tasks",
+  tasks: "Need you",
   ideas: "Notes & Ideas",
   campaigns: "Campaigns",
   "content-library": "Content Library",
@@ -704,7 +704,7 @@ export function Dashboard({ org, orgs, children, assets, brandKit, project }: Da
             section: screenTitle,
             route: view ?? companyRoute.section,
             entityTitle: view === "campaign" ? project?.subtitle : scopeName,
-            summary: screenTitle === "Approvals & Tasks" ? `${pendingApprovalsCount} pending approvals`
+            summary: screenTitle === "Need you" ? `${pendingApprovalsCount} pending approvals`
               : screenTitle === "Brain" ? `${pendingBrainProposals} proposals`
               : screenTitle === "Projects" ? `${org.projects.length} projects` : scopeName,
           }}

@@ -1233,9 +1233,340 @@ export function ApprovalsHub({
   const runs = useCampaignRuns(org.slug)
   const requests=IS_MOCK ? campaigns.flatMap(c=>pendingRequests(c,contentItems,runs)) : []
   const [activeRequest,showRequest]=React.useState<typeof requests[number] | null>(null)
+  const [simpleTab, setSimpleTab] = React.useState<"pending" | "done">("pending")
+  const [handledRequests, setHandledRequests] = React.useState<
+    Array<{ id: string; title: string; campaignName: string; agentId: "ollie" | "scout"; workflowName: string; outcome: string }>
+  >([])
   const [editorId, setEditorId] = React.useState("")
   const editing = contentItems.find(p=>p.id===editorId)
-  if (editing) return <ContentPostEditorView item={editing} backLabel="Approvals & Tasks" onBack={()=>setEditorId("")}/>
+  if (editing) return <ContentPostEditorView item={editing} backLabel="Need you" onBack={()=>setEditorId("")}/>
+
+  if (IS_MOCK && !initialSelectedTicketId) {
+    const q = query.trim().toLowerCase()
+    const pendingWorkflows = requests.filter((r) =>
+      `${r.name} ${r.campaign.name}`.toLowerCase().includes(q),
+    )
+    const pendingPosts = contentItems.filter(
+      (p) =>
+        p.approvalStatus === "waiting_go" &&
+        (!lockedProjectFilter || p.projectId === lockedProjectFilter) &&
+        `${p.title} ${p.copy} ${groupFor(p).groupTitle}`.toLowerCase().includes(q),
+    )
+    const donePosts = contentItems.filter(
+      (p) =>
+        (p.approvalStatus === "approved" || p.approvalStatus === "changes_requested") &&
+        (!lockedProjectFilter || p.projectId === lockedProjectFilter) &&
+        `${p.title} ${p.copy} ${groupFor(p).groupTitle}`.toLowerCase().includes(q),
+    )
+    const pendingTotal = pendingWorkflows.length + pendingPosts.length
+    const doneTotal = handledRequests.length + donePosts.length
+
+    return (
+      <section
+        aria-labelledby="company-tasks-heading"
+        data-testid={rootTestId}
+        className="flex min-h-full w-full flex-col bg-muted/35 lg:h-full lg:min-h-0 lg:overflow-hidden"
+      >
+        {activeRequest && (
+          <RequestDialog
+            orgSlug={org.slug}
+            requestId={activeRequest.id}
+            close={() => {
+              const req = activeRequest
+              const stillPending = pendingRequests(req.campaign, contentItems, runs).some((r) => r.id === req.id)
+              if (!stillPending) {
+                setHandledRequests((prev) =>
+                  prev.some((entry) => entry.id === `${req.campaign.id}-${req.id}`)
+                    ? prev
+                    : [
+                        {
+                          id: `${req.campaign.id}-${req.id}`,
+                          title: req.name,
+                          campaignName: req.campaign.name,
+                          agentId: req.id === 1 ? "ollie" : "scout",
+                          workflowName: req.id === 1 ? weekly.name : discovery.name,
+                          outcome: "Reviewed",
+                        },
+                        ...prev,
+                      ],
+                )
+              }
+              showRequest(null)
+            }}
+            campaign={activeRequest.campaign}
+            posts={contentItems.filter((p) => p.campaignId === activeRequest.campaign.id)}
+          />
+        )}
+
+        <div
+          data-testid="approvals-fixed-header"
+          className="w-full shrink-0 border-b border-border bg-card px-4 sm:px-6"
+        >
+          <div className="mx-auto flex min-h-[56px] w-full max-w-4xl flex-wrap items-center justify-between gap-3 py-2">
+            <div className="flex items-center gap-5">
+              <div className="flex items-center gap-2.5">
+                <span className="grid size-[30px] shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                  <ListChecksIcon className="size-4" strokeWidth={1.8} aria-hidden="true" />
+                </span>
+                <h1
+                  id="company-tasks-heading"
+                  className="text-[18px] font-semibold tracking-tight text-foreground"
+                >
+                  Need you
+                </h1>
+              </div>
+
+              <div role="tablist" aria-label="Approval status" className="flex h-10 items-center gap-4">
+                {(
+                  [
+                    { id: "pending", label: "Pending", count: pendingTotal },
+                    { id: "done", label: "Done", count: doneTotal },
+                  ] as const
+                ).map((t) => {
+                  const active = simpleTab === t.id
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setSimpleTab(t.id)}
+                      className={cn(
+                        "inline-flex h-full cursor-pointer items-center gap-1.5 border-b-2 text-[13px] font-medium transition-colors",
+                        active
+                          ? "border-primary text-foreground"
+                          : "border-transparent text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      <span>{t.label}</span>
+                      <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10.5px] text-muted-foreground tabular-nums">
+                        {t.count}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            <ListSearchInput
+              ariaLabel="Search items needing review"
+              testId="approvals-search-input"
+              value={query}
+              onChange={(val) => setQuery(val)}
+              placeholder="Search"
+              className="w-44 min-w-0 sm:w-56"
+            />
+          </div>
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 pb-24 sm:px-6">
+          <div className="mx-auto w-full max-w-4xl space-y-2.5">
+            {simpleTab === "pending" ? (
+              pendingTotal === 0 ? (
+                <div
+                  data-testid="approvals-empty"
+                  className="rounded-2xl border border-border/75 bg-card px-6 py-14 text-center shadow-2xs"
+                >
+                  <span className="mx-auto grid size-10 place-items-center rounded-xl bg-emerald-500/12 text-emerald-600">
+                    <ListChecksIcon className="size-5" strokeWidth={1.8} aria-hidden="true" />
+                  </span>
+                  <h2 className="mt-3 text-[16px] font-semibold text-foreground">All caught up</h2>
+                  <p className="mt-1 text-[13px] text-muted-foreground">
+                    Nothing needs your approval or feedback right now.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {pendingWorkflows.map((r) => (
+                    <button
+                      key={`${r.campaign.id}-${r.id}`}
+                      type="button"
+                      onClick={() => showRequest(r)}
+                      className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-xl border border-border/80 bg-card px-4 py-3.5 text-left shadow-2xs transition hover:border-zinc-300 hover:shadow-xs"
+                    >
+                      <div className="flex min-w-0 items-center gap-3.5">
+                        <AgentArt size={36} id={r.id === 1 ? "ollie" : "scout"} />
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+                              {r.id === 1 ? "Script Review" : "Trend Shortlist · 10 ideas"}
+                            </span>
+                            <span className="truncate text-[12px] text-muted-foreground">
+                              {r.campaign.name}
+                            </span>
+                          </div>
+                          <p className="mt-1 truncate text-[14px] font-semibold text-foreground">
+                            {r.name}
+                          </p>
+                          <p className="mt-0.5 truncate text-[12px] text-muted-foreground">
+                            {r.id === 1 ? `Ollie · ${weekly.name}` : `Scout · ${discovery.name}`}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="shrink-0 rounded-lg border border-border bg-background px-3 py-1.5 text-[12px] font-semibold text-foreground">
+                        Review →
+                      </span>
+                    </button>
+                  ))}
+
+                  {pendingPosts.map((post) => {
+                    const author = requestingAgent(post).name
+                    const agent = FIXED_AGENT_TEAM.find((m) => m.name === author)
+                    const group = groupFor(post)
+                    const wf = requestingWorkflow(post)
+                    return (
+                      <button
+                        key={post.id}
+                        type="button"
+                        onClick={() => setDetailItemId(post.id)}
+                        className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-xl border border-border/80 bg-card px-4 py-3.5 text-left shadow-2xs transition hover:border-zinc-300 hover:shadow-xs"
+                      >
+                        <div className="flex min-w-0 items-center gap-3.5">
+                          {post.mediaUrl ? (
+                            <AssetImg
+                              src={post.mediaUrl}
+                              alt=""
+                              className="size-12 shrink-0 rounded-lg object-cover"
+                            />
+                          ) : (
+                            <AgentArt size={36} id={agent?.id ?? "inky"} />
+                          )}
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="inline-flex items-center rounded-md bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-700">
+                                Final Post · {channelMeta[post.platform].label}
+                              </span>
+                              <span className="truncate text-[12px] text-muted-foreground">
+                                {group.groupTitle}
+                              </span>
+                              {post.versions?.at(-1)?.feedback && (
+                                <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+                                  Revised · v{post.versions.length}
+                                </span>
+                              )}
+                            </div>
+                            <p className="mt-1 truncate text-[14px] font-semibold text-foreground">
+                              {post.title}
+                            </p>
+                            <p className="mt-0.5 flex items-center gap-1.5 truncate text-[12px] text-muted-foreground">
+                              <AgentArt size={16} id={agent?.id ?? "inky"} />
+                              <span className="truncate">
+                                {author} · {wf.name}
+                              </span>
+                            </p>
+                          </div>
+                        </div>
+                        <span className="shrink-0 rounded-lg border border-border bg-background px-3 py-1.5 text-[12px] font-semibold text-foreground">
+                          Review →
+                        </span>
+                      </button>
+                    )
+                  })}
+                </>
+              )
+            ) : doneTotal === 0 ? (
+              <div className="rounded-2xl border border-border/75 bg-card px-6 py-14 text-center shadow-2xs">
+                <p className="text-[13px] text-muted-foreground">No completed reviews yet.</p>
+              </div>
+            ) : (
+              <>
+                {handledRequests.map((entry) => (
+                  <div
+                    key={entry.id}
+                    className="flex items-center justify-between gap-4 rounded-xl border border-border/70 bg-card/85 px-4 py-3 text-left"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <AgentArt size={32} id={entry.agentId} />
+                      <div className="min-w-0">
+                        <p className="truncate text-[13.5px] font-semibold text-foreground">
+                          {entry.title}
+                        </p>
+                        <p className="truncate text-[12px] text-muted-foreground">
+                          {entry.campaignName} · {entry.workflowName}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11.5px] font-medium text-emerald-700">
+                      {entry.outcome}
+                    </span>
+                  </div>
+                ))}
+
+                {donePosts.map((post) => {
+                  const group = groupFor(post)
+                  const wf = requestingWorkflow(post)
+                  const isFeedback = post.approvalStatus === "changes_requested"
+                  return (
+                    <button
+                      key={post.id}
+                      type="button"
+                      onClick={() => setDetailItemId(post.id)}
+                      className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-xl border border-border/70 bg-card/85 px-4 py-3 text-left transition hover:border-zinc-300"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        {post.mediaUrl ? (
+                          <AssetImg
+                            src={post.mediaUrl}
+                            alt=""
+                            className="size-10 shrink-0 rounded-lg object-cover opacity-90"
+                          />
+                        ) : null}
+                        <div className="min-w-0">
+                          <p className="truncate text-[13.5px] font-semibold text-foreground">
+                            {post.title}
+                          </p>
+                          <p className="truncate text-[12px] text-muted-foreground">
+                            {group.groupTitle} · {channelMeta[post.platform].label} · {wf.name}
+                          </p>
+                        </div>
+                      </div>
+                      <span
+                        className={cn(
+                          "shrink-0 rounded-full px-2.5 py-0.5 text-[11.5px] font-medium",
+                          isFeedback
+                            ? "bg-amber-50 text-amber-800"
+                            : "bg-emerald-50 text-emerald-700",
+                        )}
+                      >
+                        {isFeedback ? "Feedback sent" : "Approved"}
+                      </span>
+                    </button>
+                  )
+                })}
+              </>
+            )}
+          </div>
+        </div>
+
+        {detailItem ? (
+          <ContentItemDetailModal
+            decision={detailItem.approvalStatus === "waiting_go"}
+            item={detailItem}
+            orgName={org.name}
+            onClose={() => setDetailItemId(null)}
+            onEdit={(item) => {
+              setDetailItemId(null)
+              setEditorId(item.id)
+            }}
+            onMutated={(_item, message) => {
+              setToast(message)
+              setDetailItemId(null)
+            }}
+            onOpenSource={(href) => onNavigateCompany?.(href)}
+          />
+        ) : null}
+
+        <FloatingStatusToast
+          message={toast ?? notice}
+          onDismiss={() => {
+            setToast(null)
+            setNotice(null)
+          }}
+          testId="approvals-toast"
+        />
+      </section>
+    )
+  }
 
   const boardContent =
     boardCards.length === 0 ? (
