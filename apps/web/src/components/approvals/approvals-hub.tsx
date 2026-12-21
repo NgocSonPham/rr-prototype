@@ -1,9 +1,12 @@
 "use client"
 
-import { requestingAgent, sourceName } from "./review-decision"
+import { FinalReview, requestingAgent, sourceName } from "./review-decision"
 import { PLATFORM_META as channelMeta } from "../schedule/platform-badge"
-import { discovery, weekly, requestingWorkflow, pendingRequests, useCampaignRuns } from "@/lib/content-os/campaign-requests"
+import { discovery, weekly, requestingWorkflow, pendingRequests, submitReview, useCampaignRuns, type Decision } from "@/lib/content-os/campaign-requests"
 import { RequestDialog } from "../project-os/campaign-approvals"
+import { GuidedReview } from "../project-os/guided-review"
+import { ScriptReview } from "../project-os/approval-gates"
+import { BrandPostPreviewCard } from "../content-os/shared"
 import { useProjectCampaignsStore } from "@/lib/project-os/project-campaigns-store"
 import { ContentPostEditorView } from "../content-os/content-post-editor-view"
 import { groupFor, typeOfPost } from "@/lib/content-os"
@@ -23,6 +26,8 @@ import {
   ListChecksIcon,
   ListIcon,
   Loader2Icon,
+  Maximize2Icon,
+  PencilIcon,
   PlusIcon,
   RotateCcwIcon,
   ShieldAlertIcon,
@@ -1234,6 +1239,8 @@ export function ApprovalsHub({
   const requests=IS_MOCK ? campaigns.flatMap(c=>pendingRequests(c,contentItems,runs)) : []
   const [activeRequest,showRequest]=React.useState<typeof requests[number] | null>(null)
   const [needTab, setNeedTab] = React.useState<"now" | "upcoming">("now")
+  const [selectedNowKey, setSelectedNowKey] = React.useState("")
+  const [selectedUpcomingKey, setSelectedUpcomingKey] = React.useState("")
   const [editorId, setEditorId] = React.useState("")
   const editing = contentItems.find(p=>p.id===editorId)
   if (editing) return <ContentPostEditorView item={editing} backLabel="Need you" onBack={()=>setEditorId("")}/>
@@ -1243,13 +1250,32 @@ export function ApprovalsHub({
     const pendingWorkflows = requests.filter((r) =>
       `${r.name} ${r.campaign.name}`.toLowerCase().includes(q),
     )
-    const pendingPosts = contentItems.filter(
-      (p) =>
-        p.approvalStatus === "waiting_go" &&
-        (!lockedProjectFilter || p.projectId === lockedProjectFilter) &&
-        `${p.title} ${p.copy} ${groupFor(p).groupTitle}`.toLowerCase().includes(q),
-    )
-    const nowTotal = pendingWorkflows.length + pendingPosts.length
+    const pendingPosts = contentItems
+      .filter(
+        (p) =>
+          p.approvalStatus === "waiting_go" &&
+          (!lockedProjectFilter || p.projectId === lockedProjectFilter) &&
+          `${p.title} ${p.copy} ${groupFor(p).groupTitle}`.toLowerCase().includes(q),
+      )
+      .sort(
+        (a, b) =>
+          Number(b.id.startsWith("social-camp-")) - Number(a.id.startsWith("social-camp-")),
+      )
+
+    type NowRow =
+      | { key: string; kind: "post"; post: ContentItem }
+      | { key: string; kind: "workflow"; req: (typeof pendingWorkflows)[number] }
+
+    // Surface rich social/content outputs alongside workflow gates so priority is immediately scannable.
+    const nowRows: NowRow[] = [
+      ...pendingPosts.slice(0, 3).map((post) => ({ key: `post:${post.id}`, kind: "post" as const, post })),
+      ...pendingWorkflows.slice(0, 2).map((req) => ({ key: `wf:${req.campaign.id}:${req.id}`, kind: "workflow" as const, req })),
+      ...pendingPosts.slice(3).map((post) => ({ key: `post:${post.id}`, kind: "post" as const, post })),
+      ...pendingWorkflows.slice(2).map((req) => ({ key: `wf:${req.campaign.id}:${req.id}`, kind: "workflow" as const, req })),
+    ]
+    const nowTotal = nowRows.length
+    const activeNow = nowRows.find((r) => r.key === selectedNowKey) ?? nowRows[0] ?? null
+    const nextNowKey = (excludeKey: string) => nowRows.find((r) => r.key !== excludeKey)?.key ?? ""
 
     const scheduledPosts = contentItems
       .filter(
@@ -1270,8 +1296,10 @@ export function ApprovalsHub({
       kind: "Scheduled reply" | "Scheduled run" | "Follow-up"
       title: string
       subtitle: string
+      preview: string
       when: string
       agentId: "scout" | "coco" | "closer" | "bea"
+      agentName: string
       href: string
     }
     const allScheduledActions: UpcomingAction[] = [
@@ -1280,8 +1308,11 @@ export function ApprovalsHub({
         kind: "Scheduled reply",
         title: "Send bulk-order shipping & quote reply to Maya Chen (250 copies)",
         subtitle: "Customer Inbox · Website chat · Coco & Cleo",
+        preview:
+          "Hi Maya — thank you for your inquiry for 250 copies of The Ten Commandments for the AI Age for your Singapore leadership summit. We have reserved the charity-tier bulk rate and attached the shipping timeline for delivery ahead of 23 Feb 2027.",
         when: "Tomorrow · 09:00",
         agentId: "coco",
+        agentName: "Coco & Cleo",
         href: `/${org.slug}?section=conversations`,
       },
       {
@@ -1289,8 +1320,11 @@ export function ApprovalsHub({
         kind: "Scheduled run",
         title: "Daily 20-Trend Research & Idea Shortlist",
         subtitle: "Book 2 Pre-Order Launch · Scout",
+        preview:
+          "Scout will scan AI leadership discussions, book-club threads, and founder newsletters, score the top 20 emerging angles against WorkOptional's Brand Kit, and send a 10-idea shortlist into Need you → Now for your sign-off.",
         when: "Tomorrow · 07:00",
         agentId: "scout",
+        agentName: "Scout",
         href: `/${org.slug}?section=campaigns#campaigns/camp-preorder-launch`,
       },
       {
@@ -1298,8 +1332,11 @@ export function ApprovalsHub({
         kind: "Follow-up",
         title: "Follow up on San Eng Asia keynote availability with Julian Park",
         subtitle: "San Eng Asia Keynote & Bulk-Order Drive · Cleo",
+        preview:
+          "Hi Julian — checking back in on the March Singapore fireside dates we shared for San Eng. Happy to lock the Q&A outline and coordinate the 150-copy attendee book bundle whenever your team is ready.",
         when: "Dec 23 · 10:00",
         agentId: "closer",
+        agentName: "Cleo",
         href: `/${org.slug}?section=conversations`,
       },
     ]
@@ -1307,7 +1344,16 @@ export function ApprovalsHub({
       `${a.title} ${a.subtitle} ${a.kind}`.toLowerCase().includes(q),
     )
 
-    const upcomingTotal = scheduledPosts.length + scheduledActions.length
+    type UpcomingRow =
+      | { key: string; kind: "action"; action: UpcomingAction }
+      | { key: string; kind: "post"; post: ContentItem }
+
+    const upcomingRows: UpcomingRow[] = [
+      ...scheduledActions.map((action) => ({ key: `act:${action.id}`, kind: "action" as const, action })),
+      ...scheduledPosts.map((post) => ({ key: `post:${post.id}`, kind: "post" as const, post })),
+    ]
+    const upcomingTotal = upcomingRows.length
+    const activeUpcoming = upcomingRows.find((r) => r.key === selectedUpcomingKey) ?? upcomingRows[0] ?? null
 
     return (
       <section
@@ -1386,197 +1432,372 @@ export function ApprovalsHub({
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 pb-24 sm:px-6">
-          <div className="w-full space-y-2.5">
-            {needTab === "now" ? (
-              nowTotal === 0 ? (
-                <div
-                  data-testid="approvals-empty"
-                  className="rounded-2xl border border-border/75 bg-card px-6 py-14 text-center shadow-2xs"
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-4 py-3 pb-16 sm:px-6 lg:pb-4">
+          {needTab === "now" ? (
+            nowTotal === 0 ? (
+              <div
+                data-testid="approvals-empty"
+                className="m-auto max-w-md rounded-2xl border border-border/75 bg-card px-8 py-14 text-center shadow-2xs"
+              >
+                <span className="mx-auto grid size-10 place-items-center rounded-xl bg-emerald-500/12 text-emerald-600">
+                  <ListChecksIcon className="size-5" strokeWidth={1.8} aria-hidden="true" />
+                </span>
+                <h2 className="mt-3 text-[16px] font-semibold text-foreground">All caught up</h2>
+                <p className="mt-1 text-[13px] text-muted-foreground">
+                  Nothing needs your approval or feedback right now.
+                </p>
+              </div>
+            ) : (
+              <div className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row">
+                <nav
+                  aria-label="Items needing your review"
+                  className="flex shrink-0 flex-col gap-1.5 overflow-y-auto pr-0.5 max-lg:max-h-56 lg:w-[320px] xl:w-[350px]"
                 >
-                  <span className="mx-auto grid size-10 place-items-center rounded-xl bg-emerald-500/12 text-emerald-600">
-                    <ListChecksIcon className="size-5" strokeWidth={1.8} aria-hidden="true" />
-                  </span>
-                  <h2 className="mt-3 text-[16px] font-semibold text-foreground">All caught up</h2>
-                  <p className="mt-1 text-[13px] text-muted-foreground">
-                    Nothing needs your approval or feedback right now.
-                  </p>
-                </div>
-              ) : (
-                <>
-                  {pendingWorkflows.map((r) => (
-                    <button
-                      key={`${r.campaign.id}-${r.id}`}
-                      type="button"
-                      onClick={() => showRequest(r)}
-                      className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-xl border border-border/80 bg-card px-4 py-3.5 text-left shadow-2xs transition hover:border-zinc-300 hover:shadow-xs"
-                    >
-                      <div className="flex min-w-0 items-center gap-3.5">
-                        <AgentArt size={36} id={r.id === 1 ? "ollie" : "scout"} />
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
-                              {r.id === 1 ? "Script Review" : "Trend Shortlist · 10 ideas"}
-                            </span>
-                            <span className="truncate text-[12px] text-muted-foreground">
+                  {nowRows.map((row) => {
+                    const selected = activeNow?.key === row.key
+                    if (row.kind === "workflow") {
+                      const r = row.req
+                      return (
+                        <button
+                          key={row.key}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => setSelectedNowKey(row.key)}
+                          className={cn(
+                            "flex w-full cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition",
+                            selected
+                              ? "border-zinc-300 bg-white shadow-2xs"
+                              : "border-transparent bg-card/60 hover:border-border/70 hover:bg-card",
+                          )}
+                        >
+                          <AgentArt size={30} id={r.id === 1 ? "ollie" : "scout"} />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5">
+                              <span className="inline-flex items-center rounded bg-amber-50 px-1.5 py-0.5 text-[10.5px] font-medium text-amber-800">
+                                {r.id === 1 ? "Script Review" : "Trend Shortlist · 10"}
+                              </span>
+                            </div>
+                            <p className="mt-1 truncate text-[13px] font-semibold text-foreground">
                               {r.campaign.name}
-                            </span>
+                            </p>
+                            <p className="mt-0.5 truncate text-[11.5px] text-muted-foreground">
+                              {r.id === 1 ? `Ollie · ${weekly.name}` : `Scout · ${discovery.name}`}
+                            </p>
                           </div>
-                          <p className="mt-1 truncate text-[14px] font-semibold text-foreground">
-                            {r.name}
-                          </p>
-                          <p className="mt-0.5 truncate text-[12px] text-muted-foreground">
-                            {r.id === 1 ? `Ollie · ${weekly.name}` : `Scout · ${discovery.name}`}
-                          </p>
-                        </div>
-                      </div>
-                      <span className="shrink-0 rounded-lg border border-border bg-background px-3 py-1.5 text-[12px] font-semibold text-foreground">
-                        Review →
-                      </span>
-                    </button>
-                  ))}
-
-                  {pendingPosts.map((post) => {
+                        </button>
+                      )
+                    }
+                    const post = row.post
                     const author = requestingAgent(post).name
                     const agent = FIXED_AGENT_TEAM.find((m) => m.name === author)
                     const group = groupFor(post)
                     const wf = requestingWorkflow(post)
                     return (
                       <button
-                        key={post.id}
+                        key={row.key}
                         type="button"
-                        onClick={() => setDetailItemId(post.id)}
-                        className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-xl border border-border/80 bg-card px-4 py-3.5 text-left shadow-2xs transition hover:border-zinc-300 hover:shadow-xs"
+                        aria-pressed={selected}
+                        onClick={() => setSelectedNowKey(row.key)}
+                        className={cn(
+                          "flex w-full cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition",
+                          selected
+                            ? "border-zinc-300 bg-white shadow-2xs"
+                            : "border-transparent bg-card/60 hover:border-border/70 hover:bg-card",
+                        )}
                       >
-                        <div className="flex min-w-0 items-center gap-3.5">
-                          {post.mediaUrl ? (
-                            <AssetImg
-                              src={post.mediaUrl}
-                              alt=""
-                              className="size-12 shrink-0 rounded-lg object-cover"
-                            />
-                          ) : (
-                            <AgentArt size={36} id={agent?.id ?? "inky"} />
-                          )}
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="inline-flex items-center rounded-md bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-700">
-                                Final Post · {channelMeta[post.platform].label}
+                        {post.mediaUrl ? (
+                          <AssetImg
+                            src={post.mediaUrl}
+                            alt=""
+                            className="size-10 shrink-0 rounded-lg object-cover"
+                          />
+                        ) : (
+                          <AgentArt size={30} id={agent?.id ?? "inky"} />
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="inline-flex items-center rounded bg-zinc-100 px-1.5 py-0.5 text-[10.5px] font-medium text-zinc-700">
+                              {channelMeta[post.platform].label}
+                            </span>
+                            {post.versions?.at(-1)?.feedback && (
+                              <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10.5px] font-medium text-emerald-700">
+                                Revised · v{post.versions.length}
                               </span>
-                              <span className="truncate text-[12px] text-muted-foreground">
-                                {group.groupTitle}
-                              </span>
-                              {post.versions?.at(-1)?.feedback && (
-                                <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
-                                  Revised · v{post.versions.length}
-                                </span>
-                              )}
-                            </div>
-                            <p className="mt-1 truncate text-[14px] font-semibold text-foreground">
-                              {post.title}
-                            </p>
-                            <p className="mt-0.5 flex items-center gap-1.5 truncate text-[12px] text-muted-foreground">
-                              <AgentArt size={16} id={agent?.id ?? "inky"} />
-                              <span className="truncate">
-                                {author} · {wf.name}
-                              </span>
-                            </p>
+                            )}
                           </div>
+                          <p className="mt-1 truncate text-[13px] font-semibold text-foreground">
+                            {post.title}
+                          </p>
+                          <p className="mt-0.5 truncate text-[11.5px] text-muted-foreground">
+                            {author} · {group.groupTitle} · {wf.name}
+                          </p>
                         </div>
-                        <span className="shrink-0 rounded-lg border border-border bg-background px-3 py-1.5 text-[12px] font-semibold text-foreground">
-                          Review →
-                        </span>
                       </button>
                     )
                   })}
-                </>
-              )
-            ) : upcomingTotal === 0 ? (
-              <div className="rounded-2xl border border-border/75 bg-card px-6 py-14 text-center shadow-2xs">
-                <p className="text-[13px] text-muted-foreground">No upcoming scheduled items.</p>
-              </div>
-            ) : (
-              <>
-                {scheduledActions.map((act) => (
-                  <button
-                    key={act.id}
-                    type="button"
-                    onClick={() => onNavigateCompany?.(act.href)}
-                    className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-xl border border-border/80 bg-card px-4 py-3.5 text-left shadow-2xs transition hover:border-zinc-300 hover:shadow-xs"
-                  >
-                    <div className="flex min-w-0 items-center gap-3.5">
-                      <AgentArt size={36} id={act.agentId} />
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="inline-flex items-center rounded-md bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-800">
-                            {act.kind}
-                          </span>
-                          <span className="inline-flex items-center gap-1 text-[12px] font-medium text-foreground/80">
-                            <ClockIcon className="size-3 text-muted-foreground" aria-hidden="true" />
-                            {act.when}
-                          </span>
+                </nav>
+
+                <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+                  {activeNow?.kind === "post" ? (
+                    <FinalReview
+                      inline
+                      key={activeNow.post.id}
+                      item={activeNow.post}
+                      edit={() => setEditorId(activeNow.post.id)}
+                      close={() => {
+                        setToast("Decision saved — item cleared from Need you.")
+                        setSelectedNowKey(nextNowKey(activeNow.key))
+                      }}
+                    />
+                  ) : activeNow?.kind === "workflow" ? (
+                    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-white">
+                      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-2.5">
+                        <div className="min-w-0">
+                          <p className="truncate text-[13.5px] font-semibold text-foreground">
+                            {activeNow.req.name} · {activeNow.req.campaign.name}
+                          </p>
+                          <p className="truncate text-[11.5px] text-muted-foreground">
+                            {activeNow.req.id === 1
+                              ? `Requested by Ollie · ${weekly.name}`
+                              : `Requested by Scout · ${discovery.name}`}
+                          </p>
                         </div>
-                        <p className="mt-1 truncate text-[14px] font-semibold text-foreground">
-                          {act.title}
-                        </p>
-                        <p className="mt-0.5 truncate text-[12px] text-muted-foreground">
-                          {act.subtitle}
-                        </p>
+                        <button
+                          type="button"
+                          onClick={() => showRequest(activeNow.req)}
+                          className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-[12px] font-medium text-foreground hover:bg-muted"
+                        >
+                          <Maximize2Icon className="size-3.5" aria-hidden="true" />
+                          <span>Expand</span>
+                        </button>
+                      </header>
+                      <div className="min-h-0 flex-1 overflow-y-auto p-3">
+                        {activeNow.req.id === 1 ? (
+                          <ScriptReview
+                            key={activeNow.key}
+                            orgSlug={org.slug}
+                            campaign={activeNow.req.campaign}
+                            onFeedback={() => {
+                              setToast("Feedback sent to Ollie — revised script will return shortly.")
+                              setSelectedNowKey(nextNowKey(activeNow.key))
+                            }}
+                            submit={(script) => {
+                              submitReview(org.slug, activeNow.req.campaign, activeNow.req.id, { script })
+                              setToast("Script approved — workflow moved to production.")
+                              setSelectedNowKey(nextNowKey(activeNow.key))
+                            }}
+                          />
+                        ) : (
+                          <GuidedReview
+                            key={activeNow.key}
+                            campaignId={activeNow.req.campaign.id}
+                            submit={(decisions: Decision[]) => {
+                              submitReview(org.slug, activeNow.req.campaign, activeNow.req.id, { decisions })
+                              setToast("Shortlist submitted — workflow continuing with approved ideas.")
+                              setSelectedNowKey(nextNowKey(activeNow.key))
+                            }}
+                          />
+                        )}
                       </div>
                     </div>
-                    <span className="shrink-0 rounded-lg border border-border bg-background px-3 py-1.5 text-[12px] font-medium text-foreground">
-                      Open →
-                    </span>
-                  </button>
-                ))}
-
-                {scheduledPosts.map((post) => {
+                  ) : null}
+                </div>
+              </div>
+            )
+          ) : upcomingTotal === 0 ? (
+            <div className="m-auto max-w-md rounded-2xl border border-border/75 bg-card px-8 py-14 text-center shadow-2xs">
+              <p className="text-[13px] text-muted-foreground">No upcoming scheduled items.</p>
+            </div>
+          ) : (
+            <div className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row">
+              <nav
+                aria-label="Upcoming scheduled items"
+                className="flex shrink-0 flex-col gap-1.5 overflow-y-auto pr-0.5 max-lg:max-h-56 lg:w-[320px] xl:w-[350px]"
+              >
+                {upcomingRows.map((row) => {
+                  const selected = activeUpcoming?.key === row.key
+                  if (row.kind === "action") {
+                    const act = row.action
+                    return (
+                      <button
+                        key={row.key}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => setSelectedUpcomingKey(row.key)}
+                        className={cn(
+                          "flex w-full cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition",
+                          selected
+                            ? "border-zinc-300 bg-white shadow-2xs"
+                            : "border-transparent bg-card/60 hover:border-border/70 hover:bg-card",
+                        )}
+                      >
+                        <AgentArt size={30} id={act.agentId} />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="inline-flex items-center rounded bg-sky-50 px-1.5 py-0.5 text-[10.5px] font-medium text-sky-800">
+                              {act.kind}
+                            </span>
+                            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+                              <ClockIcon className="size-3" aria-hidden="true" />
+                              {act.when}
+                            </span>
+                          </div>
+                          <p className="mt-1 truncate text-[13px] font-semibold text-foreground">
+                            {act.title}
+                          </p>
+                          <p className="mt-0.5 truncate text-[11.5px] text-muted-foreground">
+                            {act.subtitle}
+                          </p>
+                        </div>
+                      </button>
+                    )
+                  }
+                  const post = row.post
                   const group = groupFor(post)
                   const when = post.scheduledDate
                     ? `${post.scheduledDate}${post.scheduledTime ? ` · ${post.scheduledTime}` : ""}`
                     : "Scheduled"
                   return (
                     <button
-                      key={post.id}
+                      key={row.key}
                       type="button"
-                      onClick={() => setDetailItemId(post.id)}
-                      className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-xl border border-border/80 bg-card px-4 py-3.5 text-left shadow-2xs transition hover:border-zinc-300 hover:shadow-xs"
+                      aria-pressed={selected}
+                      onClick={() => setSelectedUpcomingKey(row.key)}
+                      className={cn(
+                        "flex w-full cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition",
+                        selected
+                          ? "border-zinc-300 bg-white shadow-2xs"
+                          : "border-transparent bg-card/60 hover:border-border/70 hover:bg-card",
+                      )}
                     >
-                      <div className="flex min-w-0 items-center gap-3.5">
-                        {post.mediaUrl ? (
-                          <AssetImg
-                            src={post.mediaUrl}
-                            alt=""
-                            className="size-12 shrink-0 rounded-lg object-cover"
-                          />
-                        ) : null}
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="inline-flex items-center rounded-md bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-800">
-                              Scheduled Post · {channelMeta[post.platform].label}
-                            </span>
-                            <span className="inline-flex items-center gap-1 text-[12px] font-medium text-foreground/80">
-                              <ClockIcon className="size-3 text-muted-foreground" aria-hidden="true" />
-                              {when}
-                            </span>
-                          </div>
-                          <p className="mt-1 truncate text-[14px] font-semibold text-foreground">
-                            {post.title}
-                          </p>
-                          <p className="mt-0.5 truncate text-[12px] text-muted-foreground">
-                            {group.groupTitle}
-                          </p>
+                      {post.mediaUrl ? (
+                        <AssetImg
+                          src={post.mediaUrl}
+                          alt=""
+                          className="size-10 shrink-0 rounded-lg object-cover"
+                        />
+                      ) : (
+                        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-sky-50 text-sky-700">
+                          <ClockIcon className="size-4" aria-hidden="true" />
+                        </span>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="inline-flex items-center rounded bg-sky-50 px-1.5 py-0.5 text-[10.5px] font-medium text-sky-800">
+                            {channelMeta[post.platform].label}
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+                            <ClockIcon className="size-3" aria-hidden="true" />
+                            {when}
+                          </span>
                         </div>
+                        <p className="mt-1 truncate text-[13px] font-semibold text-foreground">
+                          {post.title}
+                        </p>
+                        <p className="mt-0.5 truncate text-[11.5px] text-muted-foreground">
+                          {group.groupTitle}
+                        </p>
                       </div>
-                      <span className="shrink-0 rounded-lg border border-border bg-background px-3 py-1.5 text-[12px] font-medium text-foreground">
-                        Preview →
-                      </span>
                     </button>
                   )
                 })}
-              </>
-            )}
-          </div>
+              </nav>
+
+              <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+                {activeUpcoming?.kind === "post" ? (
+                  <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-white">
+                    <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-2.5">
+                      <div className="min-w-0">
+                        <p className="truncate text-[13.5px] font-semibold text-foreground">
+                          {activeUpcoming.post.title}
+                        </p>
+                        <p className="truncate text-[11.5px] text-muted-foreground">
+                          Scheduled · {channelMeta[activeUpcoming.post.platform].label}
+                          {activeUpcoming.post.scheduledDate
+                            ? ` · ${activeUpcoming.post.scheduledDate}${activeUpcoming.post.scheduledTime ? ` at ${activeUpcoming.post.scheduledTime}` : ""}`
+                            : ""}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setDetailItemId(activeUpcoming.post.id)}
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-[12px] font-medium text-foreground hover:bg-muted"
+                        >
+                          <Maximize2Icon className="size-3.5" aria-hidden="true" />
+                          <span>Expand</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditorId(activeUpcoming.post.id)}
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-[12px] font-medium text-foreground hover:bg-muted"
+                        >
+                          <PencilIcon className="size-3.5" aria-hidden="true" />
+                          <span>Edit with Ikigai</span>
+                        </button>
+                      </div>
+                    </header>
+                    <div className="min-h-0 flex-1 overflow-y-auto bg-zinc-100/75 p-4">
+                      <div className="mx-auto max-w-xl">
+                        <BrandPostPreviewCard
+                          platform={activeUpcoming.post.platform}
+                          title=""
+                          copy={activeUpcoming.post.copy}
+                          mediaUrl={activeUpcoming.post.mediaUrl}
+                          mediaUrls={activeUpcoming.post.mediaUrls}
+                          className="border border-zinc-200/80 bg-white shadow-xs"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ) : activeUpcoming?.kind === "action" ? (
+                  <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-white">
+                    <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <AgentArt size={34} id={activeUpcoming.action.agentId} />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="inline-flex items-center rounded bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-800">
+                              {activeUpcoming.action.kind}
+                            </span>
+                            <span className="inline-flex items-center gap-1 text-[12px] font-medium text-muted-foreground">
+                              <ClockIcon className="size-3.5" aria-hidden="true" />
+                              {activeUpcoming.action.when}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 truncate text-[14px] font-semibold text-foreground">
+                            {activeUpcoming.action.title}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onNavigateCompany?.(activeUpcoming.action.href)}
+                        className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-[12px] font-semibold text-primary-foreground hover:bg-primary/90"
+                      >
+                        <span>Open in workspace →</span>
+                      </button>
+                    </header>
+                    <div className="min-h-0 flex-1 overflow-y-auto bg-zinc-100/60 p-5">
+                      <div className="mx-auto max-w-2xl rounded-xl border border-border/80 bg-white p-5 shadow-2xs">
+                        <p className="text-[11.5px] font-semibold uppercase tracking-wide text-muted-foreground">
+                          Scheduled payload preview
+                        </p>
+                        <p className="mt-2.5 text-[14px] leading-relaxed text-foreground">
+                          {activeUpcoming.action.preview}
+                        </p>
+                        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border/70 pt-3 text-[12px] text-muted-foreground">
+                          <span>Assigned: <strong className="font-medium text-foreground">{activeUpcoming.action.agentName}</strong></span>
+                          <span>•</span>
+                          <span>{activeUpcoming.action.subtitle}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          )}
         </div>
 
         {detailItem ? (

@@ -61,7 +61,7 @@ export function ReadyTeam({
         </div>
       </section>
       <aside
-        className="crew-stage relative isolate min-w-0 rounded-[28px] border border-zinc-200/80 bg-gradient-to-br from-zinc-50 via-white to-slate-50 px-3 pt-5 pb-12 shadow-xs"
+        className="crew-stage relative isolate min-w-0 bg-transparent px-3 pt-5 pb-12"
         aria-label="Ikigai and the specialists"
       >
         <div className="relative mx-auto aspect-square w-full max-w-[520px]">
