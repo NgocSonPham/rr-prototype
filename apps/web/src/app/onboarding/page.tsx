@@ -7,6 +7,7 @@ import Intake from "@/components/onboarding/intake"
 import type { Company } from "@/lib/entry-path"
 import { OnboardingFlow } from "@/components/onboarding/onboarding-flow"
 import { ReleaseOnboarding } from "@/components/onboarding/release-onboarding"
+import { isDemoOnboarded } from "@/lib/auth"
 import { IS_MOCK } from "@/lib/data/client"
 import { IS_RELEASE } from "@/lib/release"
 
@@ -20,6 +21,14 @@ function RehearsalOnboarding() {
   const params = useSearchParams()
   const [companyName,remember]=React.useState<string>()
   const [org, setOrg] = React.useState<Company>()
+  const allowReentry = params.get("new") === "1" || params.get("create") === "1" || params.get("legacy") === "1"
+
+  React.useEffect(() => {
+    if (!allowReentry && isDemoOnboarded()) {
+      window.location.replace("/workoptional-ai")
+    }
+  }, [allowReentry])
+
   // CompanyStudio owns ?step during rehearsal. It never selects the legacy wizard.
   if (params.get("legacy") === "1") return <OnboardingFlow />
   if (!org) return <CreateCompany initialName={companyName} uid="demo" orgs={[]} onReady={(_, created) => setOrg(created)} />

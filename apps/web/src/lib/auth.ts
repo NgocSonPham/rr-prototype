@@ -186,10 +186,32 @@ export async function updatePassword(password: string): Promise<AuthResult> {
 }
 
 /** Signs out this browser, or every device ("global" revokes every refresh token of the account). */
+export const DEMO_ONBOARDED_KEY = "rr:demo:onboarded"
+
+export function isDemoOnboarded(): boolean {
+  if (typeof window === "undefined") return false
+  try {
+    return window.localStorage.getItem(DEMO_ONBOARDED_KEY) === "1"
+  } catch {
+    return false
+  }
+}
+
+export function markDemoOnboarded(): void {
+  if (typeof window === "undefined") return
+  try {
+    window.localStorage.setItem(DEMO_ONBOARDED_KEY, "1")
+  } catch {
+    /* ignore storage errors */
+  }
+}
+
 export async function signOut(scope: "local" | "global" = "local"): Promise<void> {
   if (IS_MOCK) {
     try {
+      localStorage.removeItem(DEMO_ONBOARDED_KEY)
       localStorage.removeItem("rr:demo:brand:demo")
+      localStorage.removeItem("rr:demo:brand:workoptional-ai")
       for (const key of ["project", "connections", "trend-played", "proposal"]) sessionStorage.removeItem("rr:demo:" + key)
     } finally {
       window.location.replace("/onboarding")

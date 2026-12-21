@@ -19,7 +19,7 @@ const makeConfig = (staticExport: boolean): NextConfig => ({
   ...(!staticExport && {
     async redirects() {
       return [
-        { source: "/", destination: "/workoptional-ai/the-ten-commandments-for-the-ai-age?thread=11111111-1111-4111-8111-111111111101", permanent: false },
+        { source: "/", destination: "/app", permanent: false },
       ]
     },
     async rewrites() {

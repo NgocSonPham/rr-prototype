@@ -26,6 +26,7 @@ import {
 } from "lucide-react"
 import { Portrait } from "@/components/assistant/portrait"
 import { Input } from "@/components/ui/input"
+import { markDemoOnboarded } from "@/lib/auth"
 import { getClient, IS_MOCK } from "@/lib/data/client"
 import type { Company } from "@/lib/entry-path"
 import { analysisErrorMessage, isRecord, readAnalysisResult } from "@/lib/entry-intake"
@@ -1058,11 +1059,13 @@ export function CompanyStudio({
     try {
       await prepareWorkspace()
       if (meetTeam) {
+        markDemoOnboarded()
         sessionStorage.removeItem("rr:demo:trend-played")
         sessionStorage.setItem("rr:demo:proposal","1")
         location.replace(homeHref + "?thread=" + TREND_THREAD)
         return
       }
+      if (IS_MOCK) markDemoOnboarded()
       finishedRef.current = true
       location.replace(chapter === undefined ? homeHref : homeHref + "?brand=1&edit=1&chapter=" + chapter)
     } catch {

@@ -13,7 +13,7 @@ import { ArrowRight, Building2, ChevronDown, Layers, Plus } from "lucide-react"
 import { AccountDropdown } from "@/components/shell/dashboard-frame"
 import { CompanyMark } from "@/components/shell/company-mark"
 import { useCompanyBrandMarks } from "@/lib/company-brand-mark"
-import { useSession } from "@/lib/auth"
+import { isDemoOnboarded, useSession } from "@/lib/auth"
 import { IS_MOCK } from "@/lib/data/client"
 import { IS_RELEASE } from "@/lib/release"
 import { directory, activate } from "@/lib/data/entry"
@@ -50,11 +50,23 @@ const CompanyLibrary = dynamic(
 export default function Entry() {
   const { user, loading } = useSession()
   const uid = IS_MOCK ? "demo" : user?.id
+  const [mockReady, setMockReady] = useState(!IS_MOCK)
+
+  useEffect(() => {
+    if (!IS_MOCK) return
+    if (!isDemoOnboarded()) {
+      location.replace("/onboarding")
+      return
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage onboarding gate is only readable after mount
+    setMockReady(true)
+  }, [])
+
   useEffect(() => {
     if (loading || uid) return
     location.replace("/sign-in?next=" + encodeURIComponent(location.pathname + location.search + location.hash))
   }, [loading, uid])
-  if (loading || !uid) return <Loading />
+  if (loading || !uid || !mockReady) return <Loading />
   return <EntryForUser key={uid} uid={uid} />
 }
 

@@ -11,6 +11,7 @@ import { CancelAnalysis } from "./cancel-analysis"
 import { AgentAvatar } from "@/components/agent"
 import { Input } from "@/components/ui/input"
 import { audience, demoProject, voice } from "@/lib/mock/demo-onboarding"
+import { markDemoOnboarded } from "@/lib/auth"
 import { getClient, IS_MOCK } from "@/lib/data/client"
 import { demoBrand, saveCompanyBrand, type CompanyBrand } from "./company-brand"
 import { briefFields, readBrief } from "@/lib/project-brief"
@@ -569,6 +570,7 @@ function ProjectIntake({
       setBusy(skip ? "Opening your company…" : "Saving your Brand Kit…")
       try {
         await saveCompanyBrand(uid,org.id,company.revision,skip ? undefined : p)
+        if (IS_MOCK) markDemoOnboarded()
         finished.current=true
         if(!skip) await writeSetup(uid,progressKey,null).catch(()=>{})
         location.replace(home)
