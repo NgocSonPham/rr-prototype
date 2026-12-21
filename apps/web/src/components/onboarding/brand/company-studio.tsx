@@ -1186,7 +1186,7 @@ export function CompanyStudio({
     >
       {!reopened && <OnboardingHeader step={meetTeam?4:stage==="book" || stage==="show"?3:2} company={org.name} href={homeHref}/>}
       <main ref={mainRef} className="studio-main" inert={saving}>
-        {meetTeam ? <ReadyTeam onBack={()=>setMeetTeam(false)} progress={saving ? progress : ""} onStart={() => void handleEnterCompany()} /> : analysis ? (
+        {meetTeam ? <ReadyTeam companyName={org.name} onBack={()=>setMeetTeam(false)} progress={saving ? progress : ""} onStart={() => void handleEnterCompany()} /> : analysis ? (
           <div className="rr-intake studio-analysis">
             <div className="mx-auto w-full max-w-[1160px] px-5 md:px-9">
               <PendingAnalysis

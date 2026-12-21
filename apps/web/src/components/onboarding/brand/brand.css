@@ -3595,38 +3595,33 @@
 .rr-studio .ready-team .studio-lede { font-size:clamp(16px,1.25vw,19px); margin:20px 0 28px; }
 .rr-studio .ready-team .studio-kit-intro { width:100%; }
 @keyframes rr-team-in {
-  from { opacity:0; translate:0 16px; scale:.985; }
+  from { opacity:0; translate:0 12px; }
+}
+@keyframes rr-roster-card-in {
+  from { opacity:0; translate:0 10px; scale:.985; }
+}
+@keyframes rr-connector-flow {
+  0% { transform:translateY(0); opacity:0; }
+  25%, 75% { opacity:1; }
+  100% { transform:translateY(14px); opacity:0; }
+}
+@keyframes rr-live-pulse {
+  0%, 100% { box-shadow:0 0 0 0 rgba(16,185,129,0.45); }
+  50% { box-shadow:0 0 0 5px rgba(16,185,129,0); }
 }
 .rr-studio .studio-headline.on-photo {color:white; text-shadow:0 1px 4px #02061750}
 .crew-stage {container-type:inline-size}
 .crew-stage::before {
   content:""; position:absolute; inset:0; z-index:-1;
-  background:radial-gradient(#0f172a13 .7px, transparent .9px) 0 0/16px 16px;
-  mask-image:radial-gradient(ellipse, black, transparent 80%);
+  background:radial-gradient(#0f172a10 .7px, transparent .9px) 0 0/16px 16px;
+  mask-image:radial-gradient(ellipse, black, transparent 78%);
 }
-.ready-team-hub::before {
-  content:"";position:absolute;inset:-6px;border:1px solid #e11d4824;border-radius:50%;
-  box-shadow:0 0 28px #e11d4814;
-}
-@container (max-width:390px) {
-  .crew-pill {gap:3px; padding:3px 7px 3px 3px; font-size:10px}
-  .crew-pill > :first-child {width:24px!important;height:24px!important}
-  .crew-pill span span {font-size:9px}
-  .ready-team-hub {width:75px;height:75px}
-}
-.team-signal {opacity:0}
-@keyframes rr-team-pulse {
-  0% {offset-distance:0%;opacity:0}
-  35%,75% {opacity:.65}
-  100% {offset-distance:100%;opacity:0}
-}
-@keyframes rr-team-halo {50% {scale:1.1;opacity:.45}}
+.ready-connector-spark { opacity:0; }
 @media (prefers-reduced-motion:no-preference) {
-  .ready-team { animation:rr-team-in .55s cubic-bezier(.2,.7,.25,1) both }
-  .ready-team-wheel {animation:rr-orbit 42s linear infinite}
-  .ready-team-wheel > div {animation:rr-orbit 42s linear infinite reverse}
-  .ready-team-hub::before {animation:rr-team-halo 3.6s ease-in-out infinite}
-  .team-signal {animation:rr-team-pulse 4s linear infinite;filter:drop-shadow(0 0 1px #e11d48)}
+  .ready-team { animation:rr-team-in .42s cubic-bezier(.22,1,.36,1) both; }
+  .ready-roster-card { animation:rr-roster-card-in .38s cubic-bezier(.22,1,.36,1) both; }
+  .ready-connector-spark { animation:rr-connector-flow 2.4s cubic-bezier(.22,1,.36,1) infinite; }
+  .ready-live-dot { animation:rr-live-pulse 2.8s ease-in-out infinite; }
 }
 
 .rr-studio .studio-col button:is(.is-selected,[aria-pressed=true]) {
