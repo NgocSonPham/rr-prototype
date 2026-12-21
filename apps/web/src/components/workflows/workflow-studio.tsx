@@ -12,7 +12,6 @@ import {
   PlayIcon,
   RotateCcwIcon,
   SaveIcon,
-  ShieldCheckIcon,
   SparklesIcon,
   UploadCloudIcon,
   XIcon,
@@ -47,7 +46,6 @@ import { WorkflowNodeInspector } from "./workflow-node-inspector"
 import { WorkflowRunReport } from "./workflow-run-report"
 import { WorkflowTriggersFollowers } from "./workflow-triggers-followers"
 import { WorkflowCheckpoint } from "./workflow-checkpoint"
-import { DailyProductionSteps } from "./daily-production-steps"
 import { TrendContentPackView } from "./trend-content-pack-view"
 import {
   createDefaultStep,
@@ -103,6 +101,7 @@ export function WorkflowStudio({
     if (workflow.triggers[0]) return { kind: "trigger", triggerId: workflow.triggers[0].id }
     return { kind: "trigger", triggerId: "" }
   })
+  const [inspectorOpen, setInspectorOpen] = React.useState(false)
   const [simulateQualityRework, setSimulateQualityRework] = React.useState(false)
   const [latestDryRun, setLatestDryRun] = React.useState<WorkflowDryRunResult | null>(
     workflow.runHistory[0] ?? null,
@@ -252,11 +251,21 @@ export function WorkflowStudio({
     saveWorkflowDraft(org.slug, workflow.id, { name: trimmed })
   }
 
+  React.useEffect(() => {
+    if (!inspectorOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setInspectorOpen(false)
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [inspectorOpen])
+
   const handleAddStep = (kind: WorkflowStepKind, afterStepId?: string) => {
     if (!canAdmin) return
     const nextStep = createDefaultStep(kind, steps)
     addWorkflowStep(org.slug, workflow.id, nextStep, afterStepId)
     setSelection({ kind: "step", stepId: nextStep.id })
+    setInspectorOpen(true)
     setNotice({ tone: "info", text: `Added ${nextStep.name} to draft.` })
   }
 
@@ -287,11 +296,11 @@ export function WorkflowStudio({
       className="flex h-full min-h-0 flex-col overflow-hidden bg-muted/30"
     >
       {checking && <WorkflowCheckpoint workflow={workflow} close={()=>check(false)} run={handleRunShowcase}/>}
-      {/* Fixed Studio Sub-Header */}
-      <header className="shrink-0 border-b border-border/85 bg-card px-5 pt-3.5 lg:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {/* Left: Inline compact Back + Title + Status/Version/Dry-run pills */}
-          <div className="flex min-w-0 items-center gap-2.5">
+      {/* Compact Single-Row Studio Header (n8n / Beehiiv Canvas-First) */}
+      <header className="shrink-0 border-b border-border/85 bg-card px-4 py-2 lg:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          {/* Left: Back + Title + Compact Status/Version */}
+          <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
               data-testid="workflow-back-btn"
@@ -303,78 +312,105 @@ export function WorkflowStudio({
               <ArrowLeftIcon className="size-4" strokeWidth={1.85} aria-hidden="true" />
             </button>
 
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                {canAdmin && editingName ? (
-                  <input
-                    type="text"
-                    aria-label="Workflow name"
-                    value={nameDraft}
-                    autoFocus
-                    onChange={(e) => setNameDraft(e.target.value)}
-                    onBlur={handleSaveName}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") handleSaveName()
-                      if (e.key === "Escape") {
-                        setNameDraft(workflow.name)
-                        setEditingName(false)
-                      }
-                    }}
-                    className="h-7 rounded-md border border-primary/60 bg-background px-2 text-[15px] font-semibold text-foreground outline-none"
-                  />
-                ) : (
-                  <button
-                    type="button"
-                    disabled={!canAdmin}
-                    onClick={() => {
-                      if (!canAdmin) return
+            <div className="flex min-w-0 items-center gap-2">
+              {canAdmin && editingName ? (
+                <input
+                  type="text"
+                  aria-label="Workflow name"
+                  value={nameDraft}
+                  autoFocus
+                  onChange={(e) => setNameDraft(e.target.value)}
+                  onBlur={handleSaveName}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") handleSaveName()
+                    if (e.key === "Escape") {
                       setNameDraft(workflow.name)
-                      setEditingName(true)
-                    }}
-                    className={cn(
-                      "truncate text-left text-[16px] font-semibold tracking-tight text-foreground",
-                      canAdmin && "cursor-pointer hover:underline decoration-border-strong underline-offset-4",
-                    )}
-                  >
-                    {workflow.name}
-                  </button>
-                )}
-
-                <span
+                      setEditingName(false)
+                    }
+                  }}
+                  className="h-7 rounded-md border border-primary/60 bg-background px-2 text-[14px] font-semibold text-foreground outline-none"
+                />
+              ) : (
+                <button
+                  type="button"
+                  disabled={!canAdmin}
+                  onClick={() => {
+                    if (!canAdmin) return
+                    setNameDraft(workflow.name)
+                    setEditingName(true)
+                  }}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-medium",
-                    sMeta.badge,
+                    "max-w-[260px] truncate text-left text-[14.5px] font-semibold tracking-tight text-foreground xl:max-w-[340px]",
+                    canAdmin && "cursor-pointer hover:underline decoration-border-strong underline-offset-4",
                   )}
                 >
-                  <span className={cn("size-1.5 rounded-full", sMeta.dot)} aria-hidden="true" />
-                  {sMeta.label}
-                </span>
+                  {workflow.name}
+                </button>
+              )}
 
-                <span className="rounded-md bg-muted px-2 py-0.5 font-mono text-[11px] font-medium text-foreground/85">
-                  {workflow.hasDraft
-                    ? `v${workflow.currentVersion} · Draft changes`
-                    : `v${workflow.currentVersion} Published`}
-                </span>
+              <span
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[10.5px] font-medium",
+                  sMeta.badge,
+                )}
+              >
+                <span className={cn("size-1.5 rounded-full", sMeta.dot)} aria-hidden="true" />
+                {sMeta.label}
+              </span>
 
-                <span className="inline-flex items-center gap-1 rounded-md border border-border-strong/70 bg-muted/35 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                  <ShieldCheckIcon className="size-3 text-emerald-600" aria-hidden="true" />
-                  Dry-run · Safe
-                </span>
-              </div>
+              <span className="hidden shrink-0 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-foreground/80 sm:inline-block">
+                {workflow.hasDraft ? `v${workflow.currentVersion} · Draft` : `v${workflow.currentVersion}`}
+              </span>
             </div>
           </div>
 
+          {/* Center: Compact Segmented Tabs */}
+          <div
+            role="tablist"
+            aria-label="Workflow Studio sections"
+            className="flex items-center gap-0.5 rounded-lg border border-border/80 bg-muted/45 p-0.5"
+          >
+            {(
+              [
+                { id: "canvas" as const, label: "Flow Canvas" },
+                ...(isTrendFactory ? [{ id: "pack" as const, label: "20-Post Creator Pack" }] : []),
+                { id: "reports" as const, label: `Runs (${workflow.runHistory.length})` },
+                { id: "triggers" as const, label: "Triggers" },
+              ]
+            ).map((item) => {
+              const active = tab === item.id
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  data-testid={`studio-tab-${item.id}`}
+                  aria-selected={active}
+                  onClick={() => setTab(item.id)}
+                  className={cn(
+                    "cursor-pointer whitespace-nowrap rounded-md px-2.5 py-1 text-[12px] font-medium transition-colors outline-none",
+                    active
+                      ? "bg-card text-foreground shadow-2xs"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {item.label}
+                </button>
+              )
+            })}
+          </div>
+
           {/* Right Actions */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5">
             {isTrendFactory && tab !== "pack" && (
               <button
                 type="button"
                 data-testid="open-trend-pack-btn"
                 onClick={() => setTab("pack")}
-                className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-lg border border-border-strong/85 bg-card px-3 text-[12px] font-semibold text-foreground transition-colors hover:bg-muted"
+                className="hidden h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-border-strong/80 bg-card px-2.5 text-[11.5px] font-semibold text-foreground transition-colors hover:bg-muted 2xl:inline-flex"
               >
                 <SparklesIcon className="size-3.5 text-primary" aria-hidden="true" />
-                20-Post Creator Pack
+                Creator Pack
               </button>
             )}
 
@@ -382,9 +418,9 @@ export function WorkflowStudio({
               type="button"
               data-testid="run-showcase-btn"
               onClick={()=>check(true)}
-              className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-3.5 text-[12.5px] font-semibold text-primary-foreground shadow-2xs transition-colors hover:bg-primary-hover"
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-3 text-[12px] font-semibold text-primary-foreground shadow-2xs transition-colors hover:bg-primary-hover"
             >
-              <PlayIcon className="size-3.5 fill-current" aria-hidden="true" />
+              <PlayIcon className="size-3 fill-current" aria-hidden="true" />
               Run now
             </button>
 
@@ -394,10 +430,10 @@ export function WorkflowStudio({
                   type="button"
                   data-testid="workflow-discard-btn"
                   onClick={handleDiscard}
-                  className="inline-flex h-8.5 cursor-pointer items-center gap-1 rounded-lg border border-border-strong/80 bg-card px-2.5 text-[12px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-border-strong/80 bg-card px-2 text-[11.5px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
-                  <RotateCcwIcon className="size-3.5" aria-hidden="true" />
-                  Discard
+                  <RotateCcwIcon className="size-3" aria-hidden="true" />
+                  <span className="hidden sm:inline">Discard</span>
                 </button>
                 <button
                   type="button"
@@ -406,18 +442,18 @@ export function WorkflowStudio({
                     saveWorkflowDraft(org.slug, workflow.id, { steps })
                     setNotice({ tone: "info", text: "Draft saved locally." })
                   }}
-                  className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-lg border border-border-strong/80 bg-card px-3 text-[12px] font-medium text-foreground hover:bg-muted"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-border-strong/80 bg-card px-2.5 text-[11.5px] font-medium text-foreground hover:bg-muted"
                 >
-                  <SaveIcon className="size-3.5" aria-hidden="true" />
-                  Save draft
+                  <SaveIcon className="size-3" aria-hidden="true" />
+                  <span className="hidden sm:inline">Save</span>
                 </button>
                 <button
                   type="button"
                   data-testid="workflow-publish-btn"
                   onClick={handlePublish}
-                  className="inline-flex h-8.5 cursor-pointer items-center gap-1.5 rounded-lg bg-foreground px-3 text-[12px] font-semibold text-background hover:opacity-90"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg bg-foreground px-2.5 text-[11.5px] font-semibold text-background hover:opacity-90"
                 >
-                  <UploadCloudIcon className="size-3.5" aria-hidden="true" />
+                  <UploadCloudIcon className="size-3" aria-hidden="true" />
                   Publish
                 </button>
               </>
@@ -429,14 +465,14 @@ export function WorkflowStudio({
                   type="button"
                   aria-label="More workflow actions"
                   onClick={() => setMenuOpen((o) => !o)}
-                  className="grid size-8.5 cursor-pointer place-items-center rounded-lg border border-border-strong/80 bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
+                  className="grid size-8 cursor-pointer place-items-center rounded-lg border border-border-strong/80 bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
                   <MoreHorizontalIcon className="size-4" aria-hidden="true" />
                 </button>
                 {menuOpen && (
                   <div
                     role="menu"
-                    className="absolute right-0 z-30 mt-1.5 w-44 rounded-xl border border-border-strong bg-card p-1 shadow-lg"
+                    className="absolute right-0 z-50 mt-1.5 w-44 rounded-xl border border-border-strong bg-card p-1 shadow-lg"
                   >
                     <button
                       type="button"
@@ -484,7 +520,7 @@ export function WorkflowStudio({
             role={notice.tone === "error" ? "alert" : "status"}
             data-testid="studio-notice"
             className={cn(
-              "mt-2.5 flex items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-[12px]",
+              "mt-2 flex items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-[12px]",
               notice.tone === "error"
                 ? "border-destructive/30 bg-danger-soft/65 text-destructive"
                 : "border-border-strong/75 bg-muted/40 text-foreground",
@@ -508,60 +544,24 @@ export function WorkflowStudio({
             </button>
           </div>
         )}
-
-        {/* Crisp Studio Tabs */}
-        {tab === "canvas" && <div className="mt-3 empty:hidden"><DailyProductionSteps workflowId={workflow.id} /></div>}
-        <div role="tablist" aria-label="Workflow Studio sections" className="mt-3 flex items-center gap-6 overflow-x-auto">
-          {(
-            [
-              { id: "canvas" as const, label: "Flow Canvas" },
-              ...(isTrendFactory
-                ? [{ id: "pack" as const, label: "20-Post Creator Pack" }]
-                : []),
-              { id: "reports" as const, label: `Runs & Reports (${workflow.runHistory.length})` },
-              { id: "triggers" as const, label: "Triggers & Followers" },
-            ]
-          ).map((item) => {
-            const active = tab === item.id
-            return (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                data-testid={`studio-tab-${item.id}`}
-                aria-selected={active}
-                onClick={() => setTab(item.id)}
-                className={cn(
-                  "relative cursor-pointer whitespace-nowrap rounded-t-md px-1 pt-1 pb-2.5 text-[13px] font-medium outline-none focus:outline-none focus-visible:bg-muted/70",
-                  "after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:rounded-full",
-                  active
-                    ? "text-foreground after:bg-primary"
-                    : "text-muted-foreground hover:text-foreground after:bg-transparent",
-                )}
-              >
-                {item.label}
-              </button>
-            )
-          })}
-        </div>
       </header>
 
       {/* Studio Active Tab Body */}
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         {tab === "canvas" && (
-          <ResizableSplitPane
-            storageKey="workflow-canvas"
-            defaultLeftPercent={58}
-            minLeftPx={360}
-            minRightPx={320}
-            disableLeftInnerScroll
-            disableRightInnerScroll
-            left={
+          <div className="relative flex min-h-0 flex-1 overflow-hidden">
+            <div className="min-h-0 min-w-0 flex-1">
               <WorkflowFlowCanvas
                 workflow={workflow}
                 canEdit={canAdmin}
                 selection={selection}
-                onSelect={setSelection}
+                inspectorOpen={inspectorOpen}
+                onToggleInspector={() => setInspectorOpen((open) => !open)}
+                onBackgroundClick={() => setInspectorOpen(false)}
+                onSelect={(next) => {
+                  setSelection(next)
+                  setInspectorOpen(true)
+                }}
                 expiredConnectorIds={expiredConnectorIds}
                 latestDryRun={latestDryRun}
                 runningStepId={runningStepId}
@@ -578,14 +578,26 @@ export function WorkflowStudio({
                   if (selection.kind === "step" && selection.stepId === stepId) {
                     const remaining = steps.filter((s) => s.id !== stepId)
                     if (remaining[0]) setSelection({ kind: "step", stepId: remaining[0].id })
+                    else setInspectorOpen(false)
                   }
                 }}
                 onUpdateStepPosition={(stepId, position) =>
                   updateWorkflowStep(org.slug, workflow.id, stepId, { position })
                 }
               />
-            }
-            right={
+            </div>
+
+            {/* n8n / Beehiiv Slide-Over Step Inspector Drawer (keeps Canvas 100% full-width!) */}
+            <aside
+              data-testid="workflow-inspector-drawer"
+              aria-hidden={!inspectorOpen}
+              className={cn(
+                "absolute top-3 right-3 bottom-3 z-40 flex w-[min(420px,calc(100%-24px))] flex-col overflow-hidden rounded-2xl border border-border-strong/85 bg-card shadow-2xl transition-all duration-200",
+                inspectorOpen
+                  ? "pointer-events-auto translate-x-0 opacity-100"
+                  : "pointer-events-none translate-x-[calc(100%+24px)] opacity-0",
+              )}
+            >
               <WorkflowNodeInspector
                 orgSlug={org.slug}
                 workflow={workflow}
@@ -593,6 +605,7 @@ export function WorkflowStudio({
                 selection={selection}
                 expiredConnectorIds={expiredConnectorIds}
                 latestDryRun={latestDryRun}
+                onClose={() => setInspectorOpen(false)}
                 onUpdateStep={(stepId, patch) =>
                   updateWorkflowStep(org.slug, workflow.id, stepId, patch)
                 }
@@ -601,8 +614,8 @@ export function WorkflowStudio({
                 }
                 onOpenConnectors={() => onNavigateCompany?.(`/${org.slug}?section=connectors`)}
               />
-            }
-          />
+            </aside>
+          </div>
         )}
 
         {tab === "pack" && isTrendFactory && (

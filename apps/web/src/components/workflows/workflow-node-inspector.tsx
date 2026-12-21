@@ -16,6 +16,7 @@ import {
   PlusIcon,
   SlidersHorizontalIcon,
   Trash2Icon,
+  XIcon,
 } from "lucide-react"
 import {
   CREATOR_SKILLS_REGISTRY,
@@ -66,6 +67,7 @@ export function WorkflowNodeInspector({
   onUpdateStep,
   onUpdateTrigger,
   onOpenConnectors,
+  onClose,
 }: {
   orgSlug?: string
   workflow: WorkflowDefinition
@@ -76,6 +78,7 @@ export function WorkflowNodeInspector({
   onUpdateStep: (stepId: string, patch: Partial<WorkflowStep>) => void
   onUpdateTrigger: (triggerId: string, patch: Partial<WorkflowTriggerBinding>) => void
   onOpenConnectors?: () => void
+  onClose?: () => void
 }) {
   const [inspectorTab, setInspectorTab] = React.useState<"config" | "io">("config")
   const [retryCount, setRetryCount] = React.useState<number>(1)
@@ -128,11 +131,24 @@ export function WorkflowNodeInspector({
               {selectedTrigger?.label ?? selectedStep?.name ?? "Select a node"}
             </h2>
           </div>
-          {!canEdit && (
-            <span className="shrink-0 rounded-md border border-border bg-muted/40 px-2 py-0.5 text-[10.5px] font-medium text-muted-foreground">
-              Read-only
-            </span>
-          )}
+          <div className="flex shrink-0 items-center gap-1.5">
+            {!canEdit && (
+              <span className="shrink-0 rounded-md border border-border bg-muted/40 px-2 py-0.5 text-[10.5px] font-medium text-muted-foreground">
+                Read-only
+              </span>
+            )}
+            {onClose && (
+              <button
+                type="button"
+                data-testid="inspector-close-btn"
+                aria-label="Close inspector"
+                onClick={onClose}
+                className="grid size-7 cursor-pointer place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <XIcon className="size-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
         </div>
 
         <div role="tablist" aria-label="Inspector sections" className="flex items-center gap-5">
@@ -420,8 +436,8 @@ export function WorkflowNodeInspector({
                 </div>
 
                 <div className="space-y-1.5">
-                  <span className="block text-[12px] font-semibold text-foreground">Specialist &amp; pinned version</span>
-                  <div className="grid grid-cols-2 gap-1.5">
+                  <span className="block text-[12px] font-semibold text-foreground">Specialist</span>
+                  <div className="flex flex-wrap gap-1.5">
                     {FIXED_AGENT_TEAM.map((member) => {
                       const wfAgentId = member.id === "closer" ? "cleo" : member.id
                       const active =
@@ -433,18 +449,18 @@ export function WorkflowNodeInspector({
                           disabled={!canEdit}
                           onClick={() => onUpdateStep(selectedStep.id, { agentId: wfAgentId })}
                           className={cn(
-                            "flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left text-[12px] transition-colors",
+                            "inline-flex cursor-pointer items-center gap-1.5 rounded-full border py-1 pr-2.5 pl-1 text-[11.5px] transition-colors",
                             active
-                              ? "border-foreground bg-muted/50 font-semibold text-foreground"
+                              ? "border-foreground bg-muted/70 font-semibold text-foreground"
                               : "border-border-strong/70 bg-card text-muted-foreground hover:text-foreground",
                             !canEdit && "cursor-not-allowed opacity-65",
                           )}
                         >
                           <span className="shrink-0 overflow-hidden rounded-full">
-                            <AgentArt id={member.id} size={20} />
+                            <AgentArt id={member.id} size={18} />
                           </span>
-                          <span className="truncate">{member.name}</span>
-                          {active && <CheckIcon className="ml-auto size-3 shrink-0" aria-hidden="true" />}
+                          <span>{member.name}</span>
+                          {active && <CheckIcon className="size-3 shrink-0" aria-hidden="true" />}
                         </button>
                       )
                     })}

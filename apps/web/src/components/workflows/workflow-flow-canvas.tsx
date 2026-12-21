@@ -22,9 +22,11 @@ import {
   RotateCcwIcon,
   Rows3Icon,
   ShieldCheckIcon,
+  SlidersHorizontalIcon,
   SparklesIcon,
   Trash2Icon,
   Wand2Icon,
+  XIcon,
   ZapIcon,
 } from "lucide-react"
 import {
@@ -214,6 +216,9 @@ export function WorkflowFlowCanvas({
   canEdit,
   selection,
   onSelect,
+  inspectorOpen = false,
+  onToggleInspector,
+  onBackgroundClick,
   expiredConnectorIds,
   latestDryRun,
   runningStepId = null,
@@ -229,6 +234,9 @@ export function WorkflowFlowCanvas({
   canEdit: boolean
   selection: CanvasSelection
   onSelect: (next: CanvasSelection) => void
+  inspectorOpen?: boolean
+  onToggleInspector?: () => void
+  onBackgroundClick?: () => void
   expiredConnectorIds: readonly string[]
   latestDryRun: WorkflowDryRunResult | null
   runningStepId?: string | null
@@ -241,6 +249,7 @@ export function WorkflowFlowCanvas({
   onUpdateStepPosition?: (stepId: string, position: CanvasPoint) => void
 }) {
   const [direction, setDirection] = React.useState<CanvasLayoutDirection>("horizontal")
+  const [dryRunDismissed, setDryRunDismissed] = React.useState(false)
   const [viewport, setViewport] = React.useState<CanvasViewport>({
     x: 44,
     y: 120,
@@ -498,8 +507,15 @@ export function WorkflowFlowCanvas({
     }
 
     if (panStateRef.current && panStateRef.current.pointerId === e.pointerId) {
+      const moved = Math.hypot(
+        e.clientX - panStateRef.current.startX,
+        e.clientY - panStateRef.current.startY,
+      )
       panStateRef.current = null
       setIsPanning(false)
+      if (moved < DRAG_THRESHOLD_PX) {
+        onBackgroundClick?.()
+      }
     }
   }
 
@@ -746,60 +762,7 @@ export function WorkflowFlowCanvas({
       data-layout-direction={direction}
       className="flex h-full min-h-0 flex-col overflow-hidden bg-muted/25"
     >
-      {/* Top Canvas Bar */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/80 bg-card/95 px-4 py-2">
-        <div className="flex flex-wrap items-center gap-2 text-[11.5px] text-muted-foreground">
-          <span className="font-medium text-foreground">
-            {steps.length} {steps.length === 1 ? "step" : "steps"}
-          </span>
-          <span aria-hidden="true">·</span>
-          <span>{direction === "horizontal" ? "Horizontal (L -> R)" : "Vertical (T -> B)"}</span>
-          <span className="hidden sm:inline" aria-hidden="true">
-            ·
-          </span>
-          <span className="hidden sm:inline">Drag canvas to pan · Ctrl/Cmd + scroll to zoom</span>
-        </div>
-
-        {hasQualityGate && (
-          <label className="flex cursor-pointer items-center gap-1.5 text-[11.5px] font-medium text-foreground/85">
-            <input
-              type="checkbox"
-              data-testid="simulate-rework-toggle"
-              checked={simulateQualityRework}
-              onChange={(e) => onToggleSimulateRework(e.target.checked)}
-              className="size-3.5 rounded border-border-strong accent-primary"
-            />
-            <span>Simulate Quality Rework</span>
-          </label>
-        )}
-      </div>
-
-      {/* Live Dry-Run Banner */}
-      {latestDryRun && (
-        <div
-          data-testid="workflow-dryrun-banner"
-          className="flex shrink-0 items-center justify-between gap-2 border-b border-border/80 bg-emerald-500/8 px-4 py-1.5 text-[12px]"
-        >
-          <div className="flex min-w-0 items-center gap-2">
-            <CheckCircle2Icon className="size-3.5 shrink-0 text-emerald-600" strokeWidth={1.9} aria-hidden="true" />
-            <span className="truncate font-medium text-foreground">
-              Dry-run complete · External side effects blocked ·{" "}
-              <span className="font-mono text-[11px]">{latestDryRun.runId}</span>
-            </span>
-          </div>
-          <button
-            type="button"
-            data-testid="view-executive-report-btn"
-            onClick={onViewExecutiveReport}
-            className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md bg-foreground px-2.5 py-1 text-[11px] font-semibold text-background transition-opacity hover:opacity-90"
-          >
-            Executive Report
-            <ArrowRightIcon className="size-3" aria-hidden="true" />
-          </button>
-        </div>
-      )}
-
-      {/* Infinite Pan / Zoom / Pinch Canvas Surface */}
+      {/* Infinite Full-Bleed Pan / Zoom / Pinch Canvas Surface */}
       <div
         ref={surfaceRef}
         tabIndex={0}
@@ -824,6 +787,66 @@ export function WorkflowFlowCanvas({
           backgroundPosition: `${viewport.x}px ${viewport.y}px`,
         }}
       >
+        {/* Top-Left Floating Canvas Info Pill */}
+        <div
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
+          className="absolute top-3 left-3.5 z-30 flex flex-wrap items-center gap-2 rounded-full border border-border-strong/75 bg-card/92 px-3 py-1.5 text-[11px] text-muted-foreground shadow-xs backdrop-blur-sm"
+        >
+          <span className="font-semibold text-foreground">
+            {steps.length} {steps.length === 1 ? "step" : "steps"}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>{direction === "horizontal" ? "Horizontal (L -> R)" : "Vertical (T -> B)"}</span>
+          <span className="hidden lg:inline" aria-hidden="true">·</span>
+          <span className="hidden lg:inline">Click any node to edit</span>
+          {hasQualityGate && (
+            <>
+              <span aria-hidden="true">·</span>
+              <label className="flex cursor-pointer items-center gap-1.5 font-medium text-foreground/85">
+                <input
+                  type="checkbox"
+                  data-testid="simulate-rework-toggle"
+                  checked={simulateQualityRework}
+                  onChange={(e) => onToggleSimulateRework(e.target.checked)}
+                  className="size-3 rounded border-border-strong accent-primary"
+                />
+                <span>Simulate Rework</span>
+              </label>
+            </>
+          )}
+        </div>
+
+        {/* Top-Right Floating Dry-Run Status Pill */}
+        {latestDryRun && !dryRunDismissed && !inspectorOpen && (
+          <div
+            data-testid="workflow-dryrun-banner"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => e.stopPropagation()}
+            className="absolute top-3 right-3.5 z-30 flex items-center gap-2 rounded-full border border-emerald-500/30 bg-card/95 py-1 pr-1.5 pl-3 text-[11.5px] shadow-xs backdrop-blur-sm"
+          >
+            <CheckCircle2Icon className="size-3.5 shrink-0 text-emerald-600" strokeWidth={2} aria-hidden="true" />
+            <span className="hidden font-medium text-foreground sm:inline">Dry-run ready</span>
+            <button
+              type="button"
+              data-testid="view-executive-report-btn"
+              onClick={onViewExecutiveReport}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-foreground px-2.5 py-0.5 text-[11px] font-semibold text-background transition-opacity hover:opacity-90"
+            >
+              Report
+              <ArrowRightIcon className="size-3" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-label="Dismiss dry-run pill"
+              onClick={() => setDryRunDismissed(true)}
+              className="grid size-5 cursor-pointer place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <XIcon className="size-3" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+
         {/* Transformed World Layer */}
         <div
           data-testid="workflow-canvas-world"
@@ -1413,14 +1436,38 @@ export function WorkflowFlowCanvas({
             <RotateCcwIcon className="size-3" strokeWidth={1.9} aria-hidden="true" />
             <span className="hidden sm:inline">Tidy</span>
           </button>
+
+          {onToggleInspector && (
+            <>
+              <span className="mx-0.5 h-4 w-px bg-border" aria-hidden="true" />
+              <button
+                type="button"
+                data-testid="canvas-inspector-toggle"
+                aria-pressed={inspectorOpen}
+                onClick={onToggleInspector}
+                className={cn(
+                  "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-[11px] font-semibold transition-colors",
+                  inspectorOpen
+                    ? "bg-foreground text-background"
+                    : "text-foreground/85 hover:bg-muted hover:text-foreground",
+                )}
+              >
+                <SlidersHorizontalIcon className="size-3" strokeWidth={2} aria-hidden="true" />
+                <span>{inspectorOpen ? "Hide Inspector" : "Inspector"}</span>
+              </button>
+            </>
+          )}
         </div>
 
-        {/* Interactive Minimap (Bottom-Right, desktop) */}
+        {/* Interactive Minimap (Bottom-Right, shifted clear of Ikigai bubble & hidden when Inspector open) */}
         <div
           data-testid="canvas-minimap"
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => e.stopPropagation()}
-          className="absolute right-3.5 bottom-3.5 z-30 hidden overflow-hidden rounded-xl border border-border-strong/85 bg-card/95 p-1.5 shadow-md backdrop-blur-sm md:block"
+          className={cn(
+            "absolute right-20 bottom-3.5 z-30 hidden overflow-hidden rounded-xl border border-border-strong/85 bg-card/95 p-1.5 shadow-md backdrop-blur-sm transition-opacity md:block",
+            inspectorOpen && "pointer-events-none opacity-0",
+          )}
         >
           <div className="mb-1 flex items-center justify-between px-1 text-[9.5px] font-semibold uppercase tracking-wide text-muted-foreground">
             <span>Minimap</span>
