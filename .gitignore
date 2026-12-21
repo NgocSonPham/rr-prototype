@@ -23,3 +23,5 @@ examples/widget-host/.vercel
 
 # Local dev server & test accounts
 .account.local*
+.vercel
+.env*
