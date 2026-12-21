@@ -77,11 +77,13 @@ describe("ResizableSplitPane helpers", () => {
         storageKey="managed-split"
         defaultLeftPercent={34}
         disableInnerScroll
+        variant="hairline"
         left={<div>Queue</div>}
         right={<div>Detail</div>}
       />,
     )
     expect(managedScrollHtml).not.toContain("lg:overflow-y-auto")
     expect(managedScrollHtml).toContain("lg:overflow-hidden")
+    expect(managedScrollHtml).toContain("w-[11px]")
   })
 })

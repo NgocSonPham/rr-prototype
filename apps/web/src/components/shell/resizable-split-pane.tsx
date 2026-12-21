@@ -103,6 +103,7 @@ export function ResizableSplitPane({
   disableInnerScroll = false,
   disableLeftInnerScroll = false,
   disableRightInnerScroll = false,
+  variant = "gap",
   className,
   leftClassName,
   rightClassName,
@@ -116,6 +117,7 @@ export function ResizableSplitPane({
   disableInnerScroll?: boolean
   disableLeftInnerScroll?: boolean
   disableRightInnerScroll?: boolean
+  variant?: "gap" | "hairline"
   className?: string
   leftClassName?: string
   rightClassName?: string
@@ -140,17 +142,28 @@ export function ResizableSplitPane({
 
   React.useEffect(() => {
     if (typeof window === "undefined") return
-    const onResize = () => {
+    const syncClamp = () => {
+      if (window.innerWidth < 1024) return
       const width = containerRef.current?.getBoundingClientRect().width ?? 0
-      if (width < 1024) return
+      if (width <= 0) return
       const current = readStoredSplitPercent(storageKey, defaultLeftPercent)
       const clamped = clampSplitPercent(current, width, minLeftPx, minRightPx)
       if (Math.abs(clamped - current) >= 0.2) {
         writeStoredSplitPercent(storageKey, clamped)
       }
     }
-    window.addEventListener("resize", onResize)
-    return () => window.removeEventListener("resize", onResize)
+    syncClamp()
+    window.addEventListener("resize", syncClamp)
+    const el = containerRef.current
+    const ro =
+      el && typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => syncClamp())
+        : null
+    if (el && ro) ro.observe(el)
+    return () => {
+      window.removeEventListener("resize", syncClamp)
+      ro?.disconnect()
+    }
   }, [storageKey, defaultLeftPercent, minLeftPx, minRightPx])
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -232,19 +245,43 @@ export function ResizableSplitPane({
         onDoubleClick={() => commitClamped(defaultLeftPercent)}
         onKeyDown={handleKeyDown}
         className={cn(
-          "group relative hidden w-2.5 shrink-0 cursor-col-resize items-center justify-center outline-none lg:flex",
+          "group relative hidden shrink-0 cursor-col-resize items-center justify-center outline-none lg:flex",
+          variant === "hairline" ? "z-10 -mx-[5px] w-[11px]" : "w-2.5",
           "focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:rounded",
         )}
       >
-        <span
-          className={cn(
-            "h-6 w-[2px] rounded-full transition-colors",
-            dragging
-              ? "bg-primary"
-              : "bg-border-strong/55 group-hover:bg-primary/70 group-focus-visible:bg-primary",
-          )}
-          aria-hidden="true"
-        />
+        {variant === "hairline" ? (
+          <>
+            <span
+              className={cn(
+                "h-full w-px transition-colors",
+                dragging
+                  ? "bg-primary"
+                  : "bg-border group-hover:bg-primary/60 group-focus-visible:bg-primary",
+              )}
+              aria-hidden="true"
+            />
+            <span
+              className={cn(
+                "pointer-events-none absolute h-8 w-[3px] rounded-full transition-all",
+                dragging
+                  ? "bg-primary opacity-100"
+                  : "bg-border-strong/70 opacity-0 group-hover:bg-primary/80 group-hover:opacity-100 group-focus-visible:opacity-100",
+              )}
+              aria-hidden="true"
+            />
+          </>
+        ) : (
+          <span
+            className={cn(
+              "h-6 w-[2px] rounded-full transition-colors",
+              dragging
+                ? "bg-primary"
+                : "bg-border-strong/55 group-hover:bg-primary/70 group-focus-visible:bg-primary",
+            )}
+            aria-hidden="true"
+          />
+        )}
       </div>
 
       <div

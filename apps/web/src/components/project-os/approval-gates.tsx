@@ -9,11 +9,13 @@ export function ScriptReview({
   campaign,
   submit,
   onFeedback,
+  expand,
 }: {
   orgSlug: string
   campaign: ProjectCampaign
   onFeedback: () => void
   submit: (script: string) => void
+  expand?: () => void
 }) {
   const key = "wo.topic-feedback." + orgSlug
   const [notes, saveNotes] = useState<Record<string, string>>(() => {
@@ -64,6 +66,7 @@ export function ScriptReview({
   return (
     <ReviewDecision
       inline
+      expand={expand}
       title="Script Review"
       topic
       orgSlug={orgSlug}
