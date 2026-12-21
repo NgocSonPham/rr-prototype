@@ -49,6 +49,7 @@ export function ContentPostEditorView({item, onBack, backLabel}: {item: ContentI
   const [progress, report] = useState("")
   const [past, setPast] = useState<number>()
   const [manual, setManual] = useState<string>()
+  const [device, setDevice] = useState<PreviewDevice>("Desktop")
   const [toast, notify] = useState<string | null>(null)
   const versions = historyFor(item)
   const n = versions.length
@@ -118,14 +119,15 @@ export function ContentPostEditorView({item, onBack, backLabel}: {item: ContentI
       }}>{item.releaseStatus === "scheduled" ? "Scheduled" : item.releaseStatus === "published" ? "Published" : "Approve & Schedule"}</button>
     </header>
     <ResizableSplitPane storageKey="post-editor" defaultLeftPercent={56} minLeftPx={340} minRightPx={320} disableInnerScroll className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4 lg:overflow-hidden"
-      left={<div className="mx-auto w-full max-w-2xl space-y-4 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-3 lg:pb-4">
-        <div className="sticky top-0 z-20 flex flex-wrap gap-2 rounded-xl bg-background p-2 shadow-xs">
+      left={<div className="mx-auto w-full max-w-2xl space-y-3 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:pr-3 lg:pb-4">
+        <div className="sticky top-0 z-20 flex flex-wrap items-center gap-2 rounded-xl border border-border/70 bg-background/95 p-2 shadow-xs backdrop-blur-sm">
           <RichSelect ariaLabel="Post channel" className="w-36" value={preview.platform} options={channels} disabled={busy || !!past || dirty} onChange={value => {
             if (item.platform !== value) save(item.copy, value, "Changed channel to " + PLATFORM_META[value].label)
           }}/>
-          {n>0 && <RichSelect ariaLabel="Version history" className="min-w-0 flex-1 basis-48" disabled={busy || dirty} value={String(selected)}
+          {n>0 && <RichSelect ariaLabel="Version history" className="min-w-0 flex-1 basis-40" disabled={busy || dirty} value={String(selected)}
             options={versions.map((v,i) => ({value:String(i+1), label:"v"+(i+1)+(i+1===n?" (Current)":"")+" · "+v.label})).reverse()}
             onChange={v => setPast(Number(v) === n ? undefined : Number(v))}/>}
+          <PreviewSwitcher device={device} onChange={setDevice}/>
           <FullPreview item={{...item,platform:preview.platform,copy:previewCopy,mediaUrls:images}}/>
           {dirty && <div className="ml-auto flex items-center gap-2">
             <button className={secondary} onClick={discard}>Discard</button>
@@ -133,12 +135,14 @@ export function ContentPostEditorView({item, onBack, backLabel}: {item: ContentI
           </div>}
         </div>
         <Insights item={item}/>
-        <BrandPostPreviewCard testId="editor-preview" className="border border-border/80 bg-white shadow-sm [overflow-wrap:anywhere]" title="" copy={previewCopy} platform={preview.platform} mediaUrl={images[0]??null} mediaUrls={images}
-          edit={busy || past ? undefined : {
-            onCopy:setManual,
-            onRemove:index=>setMedia(images.filter((_,i)=>i!==index)),
-            addImage:<PostMediaPicker urls={images} disabled={busy} onChange={setMedia}/>,
-          }}/>
+        <PreviewFrame device={device}>
+          <BrandPostPreviewCard testId="editor-preview" className="border-0 bg-white shadow-none [overflow-wrap:anywhere]" title="" copy={previewCopy} platform={preview.platform} mediaUrl={images[0]??null} mediaUrls={images}
+            edit={busy || past ? undefined : {
+              onCopy:setManual,
+              onRemove:index=>setMedia(images.filter((_,i)=>i!==index)),
+              addImage:<PostMediaPicker urls={images} disabled={busy} onChange={setMedia}/>,
+            }}/>
+        </PreviewFrame>
         {past ? <div className="flex flex-wrap items-center justify-between gap-2 text-xs"><span>Previewing v{past} · {preview.copy.length - item.copy.length} characters vs v{n}</span><button className={primary} onClick={() => revert(past)}>Revert to v{past}</button></div>
         : null}
       </div>}
