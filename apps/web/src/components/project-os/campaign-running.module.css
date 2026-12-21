@@ -1,0 +1,27 @@
+.flow {
+  background: linear-gradient(90deg, #059669, #10b981 30%, #a7f3d0 50%, #10b981 70%, #059669);
+  background-size: 200% 100%;
+}
+.waiting {
+  background: #fbbf24;
+  position: relative;
+}
+.waiting::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 50%;
+  max-width: 20cqw;
+  border-radius: inherit;
+  background: #f59e0b;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .flow { animation: stream 2.6s linear infinite; }
+  .waiting::after { animation: checkpoint 2.4s ease-in-out infinite; }
+}
+@keyframes stream {
+  to { background-position: -200% 0; }
+}
+@keyframes checkpoint {
+  50% { opacity: .3; }
+}

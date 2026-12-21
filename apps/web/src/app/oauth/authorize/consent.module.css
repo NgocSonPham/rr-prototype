@@ -1,0 +1,214 @@
+.screen {
+  color: var(--foreground);
+  background: var(--background);
+  min-height: max(820px, 100dvh);
+  padding: 56px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  font-family: var(--font-sans);
+  line-height: normal;
+  overflow-wrap: anywhere;
+}
+
+.badge {
+  max-width: 100%;
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: var(--card);
+  color: var(--faint);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.card {
+  width: 100%;
+  max-width: 520px;
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.icons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.icons span {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: white;
+  background: var(--foreground);
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+.icons span:last-child {
+  background: var(--brand);
+}
+
+.icons b {
+  color: var(--faint);
+  font-size: 18px;
+  font-weight: 400;
+}
+
+.identity {
+  text-align: center;
+}
+
+.identity h1 {
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.identity p {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+.identity button {
+  color: var(--primary);
+}
+
+.scopes,
+.permissions div {
+  display: flex;
+  flex-direction: column;
+}
+
+.scopes {
+  min-width: 0;
+  gap: 8px;
+}
+
+.scopes legend {
+  margin-bottom: 8px;
+  color: var(--faint);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.option {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.option:has(input:checked) {
+  border-color: var(--primary);
+  background: #f5f8ff;
+}
+
+.option input {
+  flex-shrink: 0;
+  width: 13px;
+  height: 13px;
+  margin: 3px 3px 0 5px;
+  accent-color: var(--primary);
+}
+
+.option b {
+  font-weight: 500;
+}
+
+.option small {
+  display: block;
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.scopes select {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.permissions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  font-size: 13px;
+}
+
+.permissions div {
+  gap: 6px;
+}
+
+.permissions b {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.permissions div:last-child b,
+.error {
+  color: var(--destructive);
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+}
+
+.actions button {
+  flex: 1;
+  height: 38px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.actions button:last-child {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: white;
+}
+
+.actions button:last-child:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.screen button:not(:disabled) {
+  cursor: pointer;
+}
+
+.screen button:disabled {
+  opacity: 0.65;
+}
+
+.screen :is(button, input, select):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.footer,
+.error {
+  font-size: 12px;
+  text-align: center;
+}
+
+.footer {
+  color: var(--faint);
+}

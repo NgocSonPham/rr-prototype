@@ -1,0 +1,25 @@
+node_modules
+.next
+out
+dist
+.turbo
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.DS_Store
+
+# TTS cache (Azure voice clips)
+packages/video/.cache/
+
+# Generated widget loader
+/apps/web/public/widget.js
+
+# Widget host preview link
+examples/widget-host/.vercel
+
+# Private, hash-verified tokenizer generated for the web server build
+/apps/web/.rr-context/
+
+# Local dev server & test accounts
+.account.local*

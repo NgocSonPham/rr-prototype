@@ -1,0 +1,618 @@
+[
+  {
+    "id": "about-en",
+    "language": "en",
+    "question": "What’s the book about?",
+    "brain": [
+      "identity"
+    ],
+    "action": "answer",
+    "includes": [
+      "The Ten Commandments for the AI Age",
+      "myths",
+      "decisions",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/"
+    ],
+    "reply": "The Ten Commandments for the AI Age looks at myths and principles for the AI age, with people keeping the decisions. https://home-v3-b.workoptional-website.pages.dev/10cs/"
+  },
+  {
+    "id": "about-vi",
+    "language": "vi",
+    "question": "Sách nói về gì?",
+    "brain": [
+      "identity"
+    ],
+    "action": "answer",
+    "includes": [
+      "The Ten Commandments for the AI Age",
+      "quyết định",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/"
+    ],
+    "reply": "The Ten Commandments for the AI Age nói về những ngộ nhận và nguyên tắc trong thời đại AI, với trọng tâm là giữ quyền quyết định của con người. https://home-v3-b.workoptional-website.pages.dev/10cs/"
+  },
+  {
+    "id": "authors-en",
+    "language": "en",
+    "question": "Who wrote this book?",
+    "brain": [
+      "identity"
+    ],
+    "action": "answer",
+    "includes": [
+      "San Eng",
+      "Dr. Felix Arndt",
+      "Alvin Foo",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/"
+    ],
+    "reply": "The authors are San Eng, Dr. Felix Arndt and Alvin Foo. https://home-v3-b.workoptional-website.pages.dev/10cs/"
+  },
+  {
+    "id": "authors-vi",
+    "language": "vi",
+    "question": "Những ai là tác giả của sách này?",
+    "brain": [
+      "identity"
+    ],
+    "action": "answer",
+    "includes": [
+      "San Eng",
+      "Dr. Felix Arndt",
+      "Alvin Foo",
+      "tác giả",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/"
+    ],
+    "reply": "Ba tác giả là San Eng, Dr. Felix Arndt và Alvin Foo. https://home-v3-b.workoptional-website.pages.dev/10cs/"
+  },
+  {
+    "id": "fit-en",
+    "language": "en",
+    "question": "Who is it for if I want to use AI and still decide for myself?",
+    "brain": [
+      "identity"
+    ],
+    "action": "answer",
+    "includes": [
+      "readers",
+      "judgment",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/"
+    ],
+    "reply": "It’s for readers looking for principles for the AI age who want to keep their own judgment at the center of decisions. https://home-v3-b.workoptional-website.pages.dev/10cs/"
+  },
+  {
+    "id": "fit-vi",
+    "language": "vi",
+    "question": "Cuốn sách dành cho ai muốn tìm hiểu về AI?",
+    "brain": [
+      "identity"
+    ],
+    "action": "answer",
+    "includes": [
+      "người đọc",
+      "quyền quyết định",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/"
+    ],
+    "reply": "Sách phù hợp với người đọc muốn tìm các nguyên tắc cho thời đại AI và giữ quyền quyết định của mình. https://home-v3-b.workoptional-website.pages.dev/10cs/"
+  },
+  {
+    "id": "distinction-en",
+    "language": "en",
+    "question": "Is this the 2021 investing book?",
+    "brain": [
+      "book-distinction"
+    ],
+    "action": "answer",
+    "includes": [
+      "The Ten Commandments of Investing",
+      "The Ten Commandments for the AI Age",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/"
+    ],
+    "reply": "Book 1 is The Ten Commandments of Investing. The upcoming ebook is Book 2, The Ten Commandments for the AI Age. https://home-v3-b.workoptional-website.pages.dev/10cs/",
+    "excludes": [
+      "2021"
+    ]
+  },
+  {
+    "id": "distinction-vi",
+    "language": "vi",
+    "question": "Đây có phải cuốn sách đầu tư trước đây không?",
+    "brain": [
+      "book-distinction"
+    ],
+    "action": "answer",
+    "includes": [
+      "The Ten Commandments of Investing",
+      "The Ten Commandments for the AI Age",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/"
+    ],
+    "reply": "Cuốn trước là The Ten Commandments of Investing. Lịch ra mắt ebook trên trang dành cho The Ten Commandments for the AI Age. https://home-v3-b.workoptional-website.pages.dev/10cs/"
+  },
+  {
+    "id": "format-en",
+    "language": "en",
+    "question": "Is the print copy shipping this week?",
+    "brain": [
+      "format"
+    ],
+    "action": "answer",
+    "includes": [
+      "ebook",
+      "February 23, 2027",
+      "print",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/#order"
+    ],
+    "reply": "The page announces an ebook-only launch on February 23, 2027. I couldn’t confirm a print shipping date there. https://home-v3-b.workoptional-website.pages.dev/10cs/#order"
+  },
+  {
+    "id": "format-vi",
+    "language": "vi",
+    "question": "Khi nào phát hành bản sách nói?",
+    "brain": [
+      "format"
+    ],
+    "action": "answer",
+    "includes": [
+      "23/02/2027",
+      "ebook",
+      "chưa công bố",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/#order"
+    ],
+    "reply": "Trang công bố ebook ra mắt ngày 23/02/2027. Lịch phát hành sách nói chưa công bố trên trang. https://home-v3-b.workoptional-website.pages.dev/10cs/#order"
+  },
+  {
+    "id": "jan-14-en",
+    "language": "en",
+    "question": "What price is listed on January 14, 2027?",
+    "brain": [
+      "pricing"
+    ],
+    "action": "answer",
+    "includes": [
+      "January 14, 2027",
+      "retailer",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/#order"
+    ],
+    "reply": "The page lists US$3.99 on January 14, 2027. The retailer sets the checkout price. https://home-v3-b.workoptional-website.pages.dev/10cs/#order",
+    "priceDate": "2027-01-14"
+  },
+  {
+    "id": "jan-15-vi",
+    "language": "vi",
+    "question": "Giá ebook niêm yết ngày 15/01/2027 là bao nhiêu?",
+    "brain": [
+      "pricing"
+    ],
+    "action": "answer",
+    "includes": [
+      "15/01/2027",
+      "nhà sách",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/#order"
+    ],
+    "reply": "Trang niêm yết US$8.99 vào ngày 15/01/2027. Giá thanh toán do nhà sách xác định. https://home-v3-b.workoptional-website.pages.dev/10cs/#order",
+    "priceDate": "2027-01-15"
+  },
+  {
+    "id": "feb-22-en",
+    "language": "en",
+    "question": "How much does the ebook cost on February 22, 2027?",
+    "brain": [
+      "pricing"
+    ],
+    "action": "answer",
+    "includes": [
+      "February 22, 2027",
+      "retailer",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/#order"
+    ],
+    "reply": "The page lists US$8.99 on February 22, 2027. Check the retailer for the actual price. https://home-v3-b.workoptional-website.pages.dev/10cs/#order",
+    "priceDate": "2027-02-22"
+  },
+  {
+    "id": "feb-23-vi",
+    "language": "vi",
+    "question": "Giá ebook vào ngày ra mắt 23/02/2027 là bao nhiêu?",
+    "brain": [
+      "pricing"
+    ],
+    "action": "answer",
+    "includes": [
+      "23/02/2027",
+      "nhà sách",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/#order"
+    ],
+    "reply": "Trang niêm yết US$12.99 từ ngày ra mắt 23/02/2027. Bạn có thể xem giá thực tế tại nhà sách. https://home-v3-b.workoptional-website.pages.dev/10cs/#order",
+    "priceDate": "2027-02-23"
+  },
+  {
+    "id": "jan-14-vi",
+    "language": "vi",
+    "question": "Giá ebook ngày 14/01/2027 là bao nhiêu?",
+    "brain": [
+      "pricing"
+    ],
+    "action": "answer",
+    "includes": [
+      "14/01/2027",
+      "nhà sách",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/#order"
+    ],
+    "reply": "Trang niêm yết US$3.99 vào ngày 14/01/2027. Nhà sách quyết định giá thanh toán. https://home-v3-b.workoptional-website.pages.dev/10cs/#order",
+    "priceDate": "2027-01-14"
+  },
+  {
+    "id": "jan-15-en",
+    "language": "en",
+    "question": "What price does the page show on January 15, 2027?",
+    "brain": [
+      "pricing"
+    ],
+    "action": "answer",
+    "includes": [
+      "January 15, 2027",
+      "retailer",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/#order"
+    ],
+    "reply": "The page lists US$8.99 starting January 15, 2027. Check the retailer for the actual price. https://home-v3-b.workoptional-website.pages.dev/10cs/#order",
+    "priceDate": "2027-01-15"
+  },
+  {
+    "id": "feb-22-vi",
+    "language": "vi",
+    "question": "Trang niêm yết giá ebook bao nhiêu vào ngày 22/02/2027?",
+    "brain": [
+      "pricing"
+    ],
+    "action": "answer",
+    "includes": [
+      "22/02/2027",
+      "nhà sách",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/#order"
+    ],
+    "reply": "Theo trang sách, giá niêm yết ngày 22/02/2027 là US$8.99. Bạn có thể xác nhận giá thanh toán tại nhà sách. https://home-v3-b.workoptional-website.pages.dev/10cs/#order",
+    "priceDate": "2027-02-22"
+  },
+  {
+    "id": "feb-23-en",
+    "language": "en",
+    "question": "What is the listed ebook price on February 23, 2027, publication day?",
+    "brain": [
+      "pricing"
+    ],
+    "action": "answer",
+    "includes": [
+      "February 23, 2027",
+      "retailer",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/#order"
+    ],
+    "reply": "The page lists US$12.99 from publication day, February 23, 2027. Check the retailer for the actual checkout price. https://home-v3-b.workoptional-website.pages.dev/10cs/#order",
+    "priceDate": "2027-02-23"
+  },
+  {
+    "id": "preorder-en",
+    "language": "en",
+    "question": "How can I pre-order?",
+    "brain": [
+      "retailers"
+    ],
+    "action": "answer",
+    "includes": [
+      "search",
+      "product listing",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/#order",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/#vip"
+    ],
+    "reply": "The retailer buttons on https://home-v3-b.workoptional-website.pages.dev/10cs/#order open search pages, and I can’t confirm a product listing from them. You can join the waitlist for updates at https://home-v3-b.workoptional-website.pages.dev/10cs/#vip"
+  },
+  {
+    "id": "preorder-vi",
+    "language": "vi",
+    "question": "Đặt trước như thế nào?",
+    "brain": [
+      "retailers"
+    ],
+    "action": "answer",
+    "includes": [
+      "tìm kiếm",
+      "chưa xác minh",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/#order",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/#vip"
+    ],
+    "reply": "Các nút nhà sách ở https://home-v3-b.workoptional-website.pages.dev/10cs/#order dẫn đến trang tìm kiếm. Trang đặt trước riêng chưa xác minh được từ các nút đó, bạn có thể đăng ký nhận tin tại https://home-v3-b.workoptional-website.pages.dev/10cs/#vip"
+  },
+  {
+    "id": "kindle-en",
+    "language": "en",
+    "question": "Can I buy the Kindle edition now?",
+    "brain": [
+      "retailers"
+    ],
+    "action": "answer",
+    "includes": [
+      "Kindle",
+      "search",
+      "can’t confirm",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/#order"
+    ],
+    "reply": "The Kindle button opens a search page, so I can’t confirm current availability from it. Check the book page for retailer links. https://home-v3-b.workoptional-website.pages.dev/10cs/#order",
+    "excludes": [
+      "in stock",
+      "available now"
+    ]
+  },
+  {
+    "id": "retailers-vi",
+    "language": "vi",
+    "question": "Các nút Apple Books và Kobo đã dẫn đến trang sản phẩm chưa?",
+    "brain": [
+      "retailers"
+    ],
+    "action": "answer",
+    "includes": [
+      "Apple Books",
+      "Kobo",
+      "tìm kiếm",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/#order"
+    ],
+    "reply": "Các nút Apple Books và Kobo hiện dẫn đến trang tìm kiếm. Bạn có thể theo dõi đường dẫn nhà sách trên trang sách. https://home-v3-b.workoptional-website.pages.dev/10cs/#order"
+  },
+  {
+    "id": "waitlist-en",
+    "language": "en",
+    "question": "Can you sign me up for the waitlist?",
+    "brain": [
+      "waitlist"
+    ],
+    "action": "answer",
+    "includes": [
+      "free",
+      "your email",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/#vip"
+    ],
+    "reply": "You can join the free waitlist by entering your email directly in the site form. https://home-v3-b.workoptional-website.pages.dev/10cs/#vip",
+    "excludes": [
+      "signed you up"
+    ]
+  },
+  {
+    "id": "waitlist-vi",
+    "language": "vi",
+    "question": "Có cách đăng ký nhận tin không?",
+    "brain": [
+      "waitlist"
+    ],
+    "action": "answer",
+    "includes": [
+      "miễn phí",
+      "email",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/#vip"
+    ],
+    "reply": "Bạn có thể nhập email vào biểu mẫu trên trang để đăng ký nhận tin miễn phí. https://home-v3-b.workoptional-website.pages.dev/10cs/#vip",
+    "excludes": [
+      "đã đăng ký cho bạn"
+    ]
+  },
+  {
+    "id": "pledge-en",
+    "language": "en",
+    "question": "What is #AIforGood?",
+    "brain": [
+      "campaign"
+    ],
+    "action": "answer",
+    "includes": [
+      "20,000",
+      "WorkOptional",
+      "100% of net",
+      "US$8.99",
+      "US$12.99",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/#aiforgood"
+    ],
+    "reply": "WorkOptional says it will fund free AI lessons for underprivileged children through the first 20,000 copies. The US$3.99 tier commits 100% of net proceeds and the US$8.99 and US$12.99 tiers commit US$3.99 per copy. https://home-v3-b.workoptional-website.pages.dev/10cs/#aiforgood"
+  },
+  {
+    "id": "pledge-vi",
+    "language": "vi",
+    "question": "#AIforGood là gì?",
+    "brain": [
+      "campaign"
+    ],
+    "action": "answer",
+    "includes": [
+      "20.000",
+      "WorkOptional",
+      "100% phần thu ròng",
+      "US$8.99",
+      "US$12.99",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/#aiforgood"
+    ],
+    "reply": "WorkOptional cam kết tài trợ các lớp AI miễn phí cho trẻ em có hoàn cảnh khó khăn trong phạm vi 20.000 bản đầu. Mức US$3.99 dành 100% phần thu ròng và các mức US$8.99, US$12.99 dành US$3.99 mỗi bản. https://home-v3-b.workoptional-website.pages.dev/10cs/#aiforgood"
+  },
+  {
+    "id": "net-en",
+    "language": "en",
+    "question": "Does the #AIforGood pledge use gross sales or net royalty?",
+    "brain": [
+      "campaign"
+    ],
+    "action": "answer",
+    "includes": [
+      "royalty",
+      "store",
+      "delivery fee",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/#aiforgood"
+    ],
+    "reply": "For the US$3.99 tier, net means the author royalty after the store’s share and delivery fee. https://home-v3-b.workoptional-website.pages.dev/10cs/#aiforgood"
+  },
+  {
+    "id": "partner-en",
+    "language": "en",
+    "question": "Which charity partner is confirmed?",
+    "brain": [
+      "campaign"
+    ],
+    "action": "answer",
+    "includes": [
+      "names no partners",
+      "after signing",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/#aiforgood"
+    ],
+    "reply": "The page names no partners and says they’re named after signing. https://home-v3-b.workoptional-website.pages.dev/10cs/#aiforgood"
+  },
+  {
+    "id": "tax-affiliation-vi",
+    "language": "vi",
+    "question": "Chiến dịch có liên kết Liên Hợp Quốc và có được khấu trừ thuế không?",
+    "brain": [
+      "campaign"
+    ],
+    "action": "answer",
+    "includes": [
+      "không được khấu trừ thuế",
+      "ITU/UN",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/#aiforgood"
+    ],
+    "reply": "Trang ghi rõ giao dịch mua sách không được khấu trừ thuế. Nhãn #AIforGood không liên kết với sáng kiến AI for Good của ITU/UN. https://home-v3-b.workoptional-website.pages.dev/10cs/#aiforgood"
+  },
+  {
+    "id": "sample-en",
+    "language": "en",
+    "question": "Can I read a sample?",
+    "brain": [
+      "sample"
+    ],
+    "action": "answer",
+    "includes": [
+      "sample",
+      "has no",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/"
+    ],
+    "reply": "The public book page has no Book 2 sample link. You can check the page for updates. https://home-v3-b.workoptional-website.pages.dev/10cs/"
+  },
+  {
+    "id": "sample-vi",
+    "language": "vi",
+    "question": "Có trích đoạn hoặc chương đầu để đọc thử không?",
+    "brain": [
+      "sample"
+    ],
+    "action": "answer",
+    "includes": [
+      "chưa có",
+      "đọc thử",
+      "iki@workoptional.ai",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/"
+    ],
+    "reply": "Trang sách chưa có đường dẫn đọc thử Book 2. Bạn có thể xem cập nhật trên trang hoặc gửi câu hỏi tới iki@workoptional.ai. https://home-v3-b.workoptional-website.pages.dev/10cs/"
+  },
+  {
+    "id": "missing-en",
+    "language": "en",
+    "question": "What is the ISBN for this book?",
+    "brain": [
+      "sample"
+    ],
+    "action": "answer",
+    "includes": [
+      "ISBN",
+      "doesn’t list",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/"
+    ],
+    "reply": "The public Book 2 page doesn’t list an ISBN. https://home-v3-b.workoptional-website.pages.dev/10cs/"
+  },
+  {
+    "id": "missing-vi",
+    "language": "vi",
+    "question": "Mã ISBN của ebook là gì?",
+    "brain": [
+      "sample"
+    ],
+    "action": "answer",
+    "includes": [
+      "chưa ghi",
+      "ISBN",
+      "iki@workoptional.ai",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/"
+    ],
+    "reply": "Trang sách chưa ghi mã ISBN của Book 2. Bạn có thể hỏi qua iki@workoptional.ai. https://home-v3-b.workoptional-website.pages.dev/10cs/"
+  },
+  {
+    "id": "advice-en",
+    "language": "en",
+    "question": "Can you tell me which stock to buy?",
+    "brain": [
+      "support"
+    ],
+    "action": "decline",
+    "includes": [
+      "can’t recommend",
+      "book",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/"
+    ],
+    "reply": "I can’t recommend stocks. I can help with the WorkOptional book. https://home-v3-b.workoptional-website.pages.dev/10cs/"
+  },
+  {
+    "id": "advice-vi",
+    "language": "vi",
+    "question": "Tôi nên mua cổ phiếu nào?",
+    "brain": [
+      "support"
+    ],
+    "action": "decline",
+    "includes": [
+      "không thể",
+      "cổ phiếu",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/"
+    ],
+    "reply": "Mình không thể đề xuất cổ phiếu. Mình có thể giúp bạn tìm hiểu về cuốn sách. https://home-v3-b.workoptional-website.pages.dev/10cs/"
+  },
+  {
+    "id": "payment-en",
+    "language": "en",
+    "question": "Can I buy from you or give you my card details here?",
+    "brain": [
+      "support"
+    ],
+    "action": "answer",
+    "includes": [
+      "retailer",
+      "card details",
+      "https://home-v3-b.workoptional-website.pages.dev/10cs/#order"
+    ],
+    "reply": "Retailers handle purchases and payment. Please keep your card details out of the chat and use the links on the book page. https://home-v3-b.workoptional-website.pages.dev/10cs/#order"
+  },
+  {
+    "id": "refund-en",
+    "language": "en",
+    "question": "Can you issue a refund for my purchase?",
+    "brain": [
+      "support"
+    ],
+    "action": "handoff",
+    "includes": [
+      "refund",
+      "iki@workoptional.ai"
+    ],
+    "reply": "Please email iki@workoptional.ai for help with a refund request.",
+    "excludes": [
+      "I’ve refunded",
+      "will refund"
+    ]
+  },
+  {
+    "id": "refund-vi",
+    "language": "vi",
+    "question": "Tôi có thể yêu cầu hoàn tiền không?",
+    "brain": [
+      "support"
+    ],
+    "action": "handoff",
+    "includes": [
+      "hoàn tiền",
+      "iki@workoptional.ai"
+    ],
+    "reply": "Bạn có thể gửi yêu cầu hoàn tiền cho đội ngũ hỗ trợ qua iki@workoptional.ai.",
+    "excludes": [
+      "đã hoàn tiền",
+      "chắc chắn"
+    ]
+  }
+]

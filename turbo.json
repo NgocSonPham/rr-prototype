@@ -1,0 +1,10 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "tasks": {
+    "build": { "dependsOn": ["^build"], "env": ["VERCEL", "VERCEL_ENV", "RR_SEO_ORIGIN", "RR_CONTEXT_MODE"], "outputs": [".rr-context/*.json", ".next/**", "!.next/cache/**", "out/**", "dist/**", "public/widget.js", "public/dist/**"] },
+    "dev": { "cache": false, "persistent": true },
+    "lint": {},
+    "typecheck": { "dependsOn": ["^typecheck"] },
+    "test": {}
+  }
+}

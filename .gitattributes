@@ -1,0 +1,11 @@
+# Every text file is LF in the working tree on every machine (Windows included),
+# so tests that read files byte for byte (the agent skills) pass everywhere.
+* text=auto eol=lf
+*.md text eol=lf
+*.sh text eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.woff binary
+*.woff2 binary

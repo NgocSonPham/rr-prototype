@@ -1,0 +1,41 @@
+{
+  "name": "@rr/agents",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    },
+    "./reasoning": {
+      "types": "./src/reasoning.ts",
+      "import": "./src/reasoning.ts"
+    },
+    "./skills": {
+      "types": "./src/skills.ts",
+      "import": "./src/skills.ts"
+    }
+  },
+  "files": [
+    "src",
+    "prompts",
+    "skills"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit",
+    "test": "vitest run",
+    "gen:skills": "node scripts/gen-skills.mjs"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  }
+}

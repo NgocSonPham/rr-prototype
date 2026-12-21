@@ -1,0 +1,51 @@
+#rrLoading{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;background:#fff}
+body:has([data-rr-wait]) #rrLoading,body[data-rr-nav] #rrLoading,body:not(:has(#rrPage)) #rrLoading:not([hidden]){display:flex}
+body:has([data-rr-wait]),body[data-rr-nav],body:not(:has(#rrPage)):has(#rrLoading:not([hidden])){overflow:hidden}
+#rrLoading > span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#rrLoading span.rr-project-copy{display:none}body[data-rr-project]:not([data-rr-nav]) #rrLoading:not([data-resolved]) span:not(.rr-project-copy){display:none}body[data-rr-project]:not([data-rr-nav]) #rrLoading:not([data-resolved]) .rr-project-copy{display:block}
+#rrPage{display:contents}
+
+.rr-loading-state {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: clamp(144px, 28dvh, 320px);
+  --rocket-size: 38px;
+}
+.rr-loading-state[data-size="page"] {
+  height: 100%;
+  flex: 1;
+  background: var(--card, white);
+  --rocket-size: 48px;
+}
+.rr-loading-state[data-size="compact"] {
+  min-height: 80px;
+  --rocket-size: 28px;
+}
+.rr-loading-mark {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  pointer-events: none;
+  animation: rr-loader-in 140ms ease-out 160ms backwards;
+}
+.rr-loading-mark img {
+  display: block;
+  width: var(--rocket-size, 48px);
+  height: var(--rocket-size, 48px);
+}
+.rr-loading-mark::after {
+  content: "";
+  height: 3px;
+  width: calc(2 * var(--rocket-size, 48px));
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #d51027, transparent) center / 60% 100% no-repeat #d5102720;
+}
+@keyframes rr-loader-in { from { opacity: 0 } to { opacity: 1 } }
+@keyframes rr-loader-sweep { from { background-position: -150% } to { background-position: 250% } }
+@media (prefers-reduced-motion: no-preference) {
+  .rr-loading-mark::after { animation: rr-loader-sweep 1.4s ease-in-out infinite }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rr-loading-mark { animation: none }
+}

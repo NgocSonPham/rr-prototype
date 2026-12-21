@@ -1,0 +1,17 @@
+{
+  "name": "rr-prototype",
+  "private": true,
+  "packageManager": "pnpm@10.12.1",
+  "scripts": {
+    "dev": "NEXT_PUBLIC_MOCK=1 NEXT_PUBLIC_RELEASE_SCOPE=all RR_CONTEXT_MODE=off pnpm --filter @rr/web dev",
+    "build": "NEXT_PUBLIC_MOCK=1 NEXT_PUBLIC_RELEASE_SCOPE=all RR_CONTEXT_MODE=off pnpm --filter @rr/web build",
+    "start": "NEXT_PUBLIC_MOCK=1 NEXT_PUBLIC_RELEASE_SCOPE=all RR_CONTEXT_MODE=off pnpm --filter @rr/web exec next start",
+    "lint": "pnpm --filter @rr/web lint",
+    "typecheck": "pnpm --filter @rr/web typecheck",
+    "test": "pnpm --filter @rr/web test"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.0",
+    "typescript": "^5"
+  }
+}

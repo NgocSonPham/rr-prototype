@@ -1,0 +1,153 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@font-face {
+  font-family: RRGeist;
+  src: url("/brand-kit/geist-latin.woff2") format("woff2");
+  font-display: swap;
+}
+@custom-variant dark (&:is(.dark *));
+
+/* RevenuesRocket tokens, following the Ofis prototype style:
+   light grey canvas, white surfaces, 1px cool borders, crimson primary,
+   Geist for UI, JetBrains Mono for data. */
+:root {
+  --radius: 0.625rem; /* 10px */
+  --background: #f5f6f8;
+  --foreground: #1c1f24;
+  --card: #ffffff;
+  --card-foreground: #1c1f24;
+  --popover: #ffffff;
+  --popover-foreground: #1c1f24;
+  --primary: #d51027;
+  --primary-foreground: #ffffff;
+  --primary-hover: #ae0b20;
+  --primary-soft: #fff0ef;
+  --secondary: #f2f4f7;
+  --secondary-foreground: #1c1f24;
+  --muted: #f2f4f7;
+  --muted-foreground: #5b6270;
+  --faint: #7a818d;
+  --accent: #eef0f3;
+  --accent-foreground: #1c1f24;
+  --destructive: #c23030;
+  --border: #e4e7ec;
+  --border-strong: #dcdfe5;
+  --input: #dcdfe5;
+  --ring: #d51027;
+  --success: #17824f;
+  --success-soft: #e3f5ec;
+  --warning: #b45309;
+  --warning-soft: #fdf3dc;
+  --danger-soft: #fbe9e9;
+  --brand: #d51027;
+
+  --agent-chief: #1f2a44;
+  --agent-ollie: #64748b;
+  --agent-inky: #0ea5a4;
+  --agent-bea: #d99a06;
+  --agent-zip: #2f9e6b;
+  --agent-coco: #db5aa0;
+  --agent-closer: #c2410c;
+  --agent-scout: #e8590c;
+  --fb: #1877f2;
+  --ig: #c13584;
+
+  --score-low: #dc4a3d;
+  --score-mid: #e89a0c;
+  --score-high: #22a06b;
+}
+
+@theme inline {
+  --font-sans: RRGeist, var(--font-be-vietnam), "Inter", system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  --font-serif: var(--font-lora), Georgia, serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger-soft: var(--danger-soft);
+  --color-brand: var(--brand);
+  --color-fb: var(--fb);
+  --color-ig: var(--ig);
+  --color-score-low: var(--score-low);
+  --color-score-mid: var(--score-mid);
+  --color-score-high: var(--score-high);
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl: 20px;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html,
+  body {
+    height: 100%;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-size: 14px;
+  }
+}
+
+@keyframes rr-pop {
+  from { transform: scale(0.2); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes rr-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, currentColor 45%, transparent); }
+  50% { box-shadow: 0 0 0 6px color-mix(in oklab, currentColor 0%, transparent); }
+}
+@keyframes rr-in {
+  from { transform: translateY(4px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes rr-bounce {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+  30% { transform: translateY(-3px); opacity: 1; }
+}
+.rr-bounce { animation: rr-bounce 1s ease-in-out infinite; }
+.rr-pop { animation: rr-pop 220ms ease-out both; }
+.rr-pulse { animation: rr-pulse 1.4s ease-out infinite; }
+.rr-in { animation: rr-in 200ms ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+@keyframes rr-flash { 0%, 60% { background: var(--primary-soft); } 100% { background: transparent; } }
+.rr-flash { animation: rr-flash 1.4s ease-out; border-radius: 0.75rem; }
+
+/* Plan & tasks flow: the line into a running step moves (Sonny 12/2026). */
+@keyframes rr-flow-dash { to { stroke-dashoffset: -20; } }
+.rr-flow-dash { animation: rr-flow-dash 0.8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .rr-flow-dash { animation: none; } }

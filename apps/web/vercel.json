@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "installCommand": "pnpm install --frozen-lockfile",
+  "buildCommand": "NEXT_PUBLIC_MOCK=1 NEXT_PUBLIC_RELEASE_SCOPE=all RR_CONTEXT_MODE=off pnpm build",
+  "env": {
+    "NEXT_PUBLIC_MOCK": "1",
+    "NEXT_PUBLIC_RELEASE_SCOPE": "all",
+    "RR_CONTEXT_MODE": "off"
+  }
+}
