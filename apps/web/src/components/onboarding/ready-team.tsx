@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { Loader2 } from "lucide-react"
 import { AgentArt } from "../agent-art"
 import { FIXED_AGENT_TEAM } from "../shell/agent-team"
 
@@ -51,12 +52,20 @@ export function ReadyTeam({
             ← Back
           </button>
           <button
-            className="studio-btn-primary"
+            className="studio-btn-primary inline-grid min-w-[232px] place-items-center"
             disabled={!!progress}
             aria-busy={!!progress}
             onClick={onStart}
           >
-            {progress || "Start chatting with Ikigai →"}
+            <span className={progress ? "invisible col-start-1 row-start-1" : "col-start-1 row-start-1"}>
+              Start chatting with Ikigai →
+            </span>
+            {progress && (
+              <span className="col-start-1 row-start-1 inline-flex items-center gap-2 whitespace-nowrap">
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                <span>Opening workspace…</span>
+              </span>
+            )}
           </button>
         </div>
       </section>
