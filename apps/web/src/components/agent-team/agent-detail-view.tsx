@@ -963,6 +963,7 @@ export function AgentDetailView({
             <>
               {activeTab === "overview" && (
                 <AgentOverviewEditor
+                  orgSlug={orgSlug}
                   agent={agent}
                   viewingVersion={viewingVersion}
                   draftConfig={effectiveConfig}

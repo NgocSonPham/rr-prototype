@@ -82,19 +82,37 @@ const MCP_AUTH_OPTIONS = [
 ] as const
 
 const BYOK_VENDOR_OPTIONS = [
-  { value: "anthropic", label: "Anthropic" },
+  { value: "muse", label: "Muse" },
+  { value: "anthropic", label: "Anthropic (Claude)" },
   { value: "openai", label: "OpenAI" },
   { value: "google", label: "Google Gemini" },
+  { value: "xai", label: "xAI (Grok)" },
+  { value: "mistral", label: "Mistral AI" },
   { value: "openrouter", label: "OpenRouter" },
   { value: "custom", label: "Custom OpenAI-compatible" },
 ] as const
 
 const BYOK_MODEL_PLACEHOLDERS: Record<Exclude<ByokProviderVendor, "managed">, { label: string; modelId: string }> = {
-  anthropic: { label: "Claude Sonnet 4", modelId: "anthropic/claude-sonnet-4" },
-  openai: { label: "GPT-4.1", modelId: "openai/gpt-4.1" },
+  muse: { label: "Muse 2.5 Creative", modelId: "muse/muse-2.5-creative" },
+  anthropic: { label: "Claude Sonnet 4.5", modelId: "anthropic/claude-sonnet-4-5" },
+  openai: { label: "GPT-5", modelId: "openai/gpt-5" },
   google: { label: "Gemini 2.5 Pro", modelId: "google/gemini-2.5-pro" },
+  xai: { label: "Grok 3", modelId: "xai/grok-3" },
+  mistral: { label: "Mistral Large 2", modelId: "mistral/mistral-large-2" },
   openrouter: { label: "OpenRouter Auto", modelId: "openrouter/auto" },
   custom: { label: "Custom Endpoint Model", modelId: "custom/my-model" },
+}
+
+const BYOK_VENDOR_LABELS: Record<ByokProviderVendor, string> = {
+  managed: "Managed",
+  muse: "Muse",
+  anthropic: "Anthropic",
+  openai: "OpenAI",
+  google: "Google",
+  xai: "xAI",
+  mistral: "Mistral",
+  openrouter: "OpenRouter",
+  custom: "Custom",
 }
 
 export function CompanyConnectorsView({
@@ -960,7 +978,7 @@ export function CompanyConnectorsView({
                               </span>
                             )}
                             <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-foreground/80">
-                              {entry.managed ? "Managed" : entry.vendor}
+                              {BYOK_VENDOR_LABELS[entry.vendor]}
                             </span>
                           </div>
                           <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-muted-foreground">

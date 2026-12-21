@@ -60,19 +60,78 @@ export const STUDIO_MODEL_OPTIONS: ReadonlyArray<{
   key: string
   label: string
   shortLabel: string
+  provider: string
   ref: AgentStudioModelRef
 }> = [
   {
     key: "default",
     label: "Workspace Default · DeepSeek V4.1",
     shortLabel: "Workspace Default",
+    provider: "Managed",
     ref: null,
   },
   {
     key: "deepseek-v4.1-flash:1",
     label: "DeepSeek V4.1 · v1 (Registry)",
     shortLabel: "DeepSeek V4.1 · v1",
+    provider: "DeepSeek",
     ref: { kind: "model", id: "deepseek-v4.1-flash", version: 1 },
+  },
+  {
+    key: "muse/muse-2.5-creative:1",
+    label: "Muse · Muse 2.5 Creative",
+    shortLabel: "Muse 2.5 Creative",
+    provider: "Muse",
+    ref: { kind: "model", id: "muse/muse-2.5-creative", version: 1 },
+  },
+  {
+    key: "anthropic/claude-sonnet-4-5:1",
+    label: "Anthropic · Claude Sonnet 4.5",
+    shortLabel: "Claude Sonnet 4.5",
+    provider: "Anthropic",
+    ref: { kind: "model", id: "anthropic/claude-sonnet-4-5", version: 1 },
+  },
+  {
+    key: "anthropic/claude-opus-4-5:1",
+    label: "Anthropic · Claude Opus 4.5",
+    shortLabel: "Claude Opus 4.5",
+    provider: "Anthropic",
+    ref: { kind: "model", id: "anthropic/claude-opus-4-5", version: 1 },
+  },
+  {
+    key: "openai/gpt-5:1",
+    label: "OpenAI · GPT-5",
+    shortLabel: "GPT-5",
+    provider: "OpenAI",
+    ref: { kind: "model", id: "openai/gpt-5", version: 1 },
+  },
+  {
+    key: "openai/gpt-4.1:1",
+    label: "OpenAI · GPT-4.1",
+    shortLabel: "GPT-4.1",
+    provider: "OpenAI",
+    ref: { kind: "model", id: "openai/gpt-4.1", version: 1 },
+  },
+  {
+    key: "google/gemini-2.5-pro:1",
+    label: "Google · Gemini 2.5 Pro",
+    shortLabel: "Gemini 2.5 Pro",
+    provider: "Google",
+    ref: { kind: "model", id: "google/gemini-2.5-pro", version: 1 },
+  },
+  {
+    key: "xai/grok-3:1",
+    label: "xAI · Grok 3",
+    shortLabel: "Grok 3",
+    provider: "xAI",
+    ref: { kind: "model", id: "xai/grok-3", version: 1 },
+  },
+  {
+    key: "openrouter/auto:1",
+    label: "OpenRouter · Auto Router",
+    shortLabel: "OpenRouter Auto",
+    provider: "OpenRouter",
+    ref: { kind: "model", id: "openrouter/auto", version: 1 },
   },
 ]
 

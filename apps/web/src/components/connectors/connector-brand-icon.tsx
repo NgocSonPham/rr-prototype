@@ -13,6 +13,9 @@ function normalizeProvider(provider: string): string {
   if (raw === "email" || raw === "company_email") return "gmail"
   if (raw === "managed" || raw === "opencode" || raw === "deepseek") return "deepseek"
   if (raw === "zalo" || raw === "zalo_oa") return "zalo_oa"
+  if (raw === "muse" || raw === "muse_ai") return "muse"
+  if (raw === "xai" || raw === "grok") return "xai"
+  if (raw === "mistral") return "mistral"
   return raw
 }
 
@@ -33,6 +36,9 @@ const OFFICIAL_BRAND_KEYS = new Set([
   "gemini",
   "deepseek",
   "openrouter",
+  "muse",
+  "xai",
+  "mistral",
 ])
 
 export function hasOfficialBrandLogo(provider: string): boolean {
@@ -217,6 +223,42 @@ export function ConnectorBrandIcon({
             <circle cx="18" cy="6.5" r="2.3" stroke="currentColor" strokeWidth="1.7" />
             <circle cx="18" cy="17.5" r="2.3" stroke="currentColor" strokeWidth="1.7" />
             <path d="M8.2 11.2L15.8 7.3M8.2 12.8l7.6 3.9" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+          </svg>
+        )
+      case "muse":
+        return (
+          <svg width={iconPx} height={iconPx} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="rr-muse-grad" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#6366F1" />
+                <stop offset="100%" stopColor="#EC4899" />
+              </linearGradient>
+            </defs>
+            <rect x="2.5" y="2.5" width="19" height="19" rx="5.5" fill="url(#rr-muse-grad)" />
+            <path
+              d="M6.8 16.6V7.8l5.2 5 5.2-5v8.8h-2.1v-4.5L12 15.1l-3.1-3v4.5H6.8z"
+              fill="#FFFFFF"
+            />
+          </svg>
+        )
+      case "xai":
+        return (
+          <svg width={iconPx} height={iconPx} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="#111827" />
+            <path d="M7.2 7.2l9.6 9.6M16.8 7.2l-9.6 9.6" stroke="#FFFFFF" strokeWidth="2.1" strokeLinecap="round" />
+          </svg>
+        )
+      case "mistral":
+        return (
+          <svg width={iconPx} height={iconPx} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="4" y="5" width="4" height="3.2" fill="#F59E0B" />
+            <rect x="16" y="5" width="4" height="3.2" fill="#F59E0B" />
+            <rect x="4" y="8.6" width="7.2" height="3.2" fill="#F97316" />
+            <rect x="12.8" y="8.6" width="7.2" height="3.2" fill="#F97316" />
+            <rect x="4" y="12.2" width="16" height="3.2" fill="#EA580C" />
+            <rect x="4" y="15.8" width="4" height="3.2" fill="#DC2626" />
+            <rect x="10" y="15.8" width="4" height="3.2" fill="#DC2626" />
+            <rect x="16" y="15.8" width="4" height="3.2" fill="#DC2626" />
           </svg>
         )
       default:

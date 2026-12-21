@@ -137,7 +137,16 @@ export function discoverMcpToolsPreview(serverName: string, endpointUrl: string)
 
 /* ── Company AI Providers (BYOK) Registry Store (SSR-safe, strictly masks API keys) ── */
 
-export type ByokProviderVendor = "managed" | "anthropic" | "openai" | "google" | "openrouter" | "custom"
+export type ByokProviderVendor =
+  | "managed"
+  | "muse"
+  | "anthropic"
+  | "openai"
+  | "google"
+  | "xai"
+  | "mistral"
+  | "openrouter"
+  | "custom"
 
 export type ModelRegistryEntry = {
   id: string
@@ -153,7 +162,7 @@ export type ModelRegistryEntry = {
   updatedAt: string
 }
 
-const BYOK_STORAGE_PREFIX = "rr:byok-models:v1:"
+const BYOK_STORAGE_PREFIX = "rr:byok-models:v2:"
 const byokCache = new Map<string, ModelRegistryEntry[]>()
 const byokListeners = new Map<string, Set<() => void>>()
 
@@ -169,6 +178,83 @@ function createDefaultByokModels(): ModelRegistryEntry[] {
       enabled: true,
       keyStatus: "Managed by workspace",
       updatedAt: "2026-12-17T08:00:00.000Z",
+    },
+    {
+      id: "byok-muse-25",
+      vendor: "muse",
+      label: "Muse 2.5 Creative",
+      modelRef: { kind: "model", id: "muse/muse-2.5-creative", version: 1 },
+      managed: false,
+      isDefault: false,
+      enabled: true,
+      keyStatus: "Key saved (masked)",
+      updatedAt: "2026-12-19T09:15:00.000Z",
+    },
+    {
+      id: "byok-claude-sonnet-45",
+      vendor: "anthropic",
+      label: "Claude Sonnet 4.5",
+      modelRef: { kind: "model", id: "anthropic/claude-sonnet-4-5", version: 1 },
+      managed: false,
+      isDefault: false,
+      enabled: true,
+      keyStatus: "Key saved (masked)",
+      updatedAt: "2026-12-19T09:20:00.000Z",
+    },
+    {
+      id: "byok-claude-opus-45",
+      vendor: "anthropic",
+      label: "Claude Opus 4.5",
+      modelRef: { kind: "model", id: "anthropic/claude-opus-4-5", version: 1 },
+      managed: false,
+      isDefault: false,
+      enabled: true,
+      keyStatus: "Key saved (masked)",
+      updatedAt: "2026-12-19T09:22:00.000Z",
+    },
+    {
+      id: "byok-openai-gpt5",
+      vendor: "openai",
+      label: "GPT-5",
+      modelRef: { kind: "model", id: "openai/gpt-5", version: 1 },
+      managed: false,
+      isDefault: false,
+      enabled: true,
+      keyStatus: "Key saved (masked)",
+      updatedAt: "2026-12-19T09:30:00.000Z",
+    },
+    {
+      id: "byok-gemini-25-pro",
+      vendor: "google",
+      label: "Gemini 2.5 Pro",
+      modelRef: { kind: "model", id: "google/gemini-2.5-pro", version: 1 },
+      managed: false,
+      isDefault: false,
+      enabled: true,
+      keyStatus: "Key saved (masked)",
+      updatedAt: "2026-12-19T09:35:00.000Z",
+    },
+    {
+      id: "byok-xai-grok3",
+      vendor: "xai",
+      label: "Grok 3",
+      modelRef: { kind: "model", id: "xai/grok-3", version: 1 },
+      managed: false,
+      isDefault: false,
+      enabled: true,
+      keyStatus: "Key saved (masked)",
+      updatedAt: "2026-12-19T09:40:00.000Z",
+    },
+    {
+      id: "byok-openrouter-auto",
+      vendor: "openrouter",
+      label: "OpenRouter Auto",
+      modelRef: { kind: "model", id: "openrouter/auto", version: 1 },
+      managed: false,
+      isDefault: false,
+      enabled: true,
+      keyStatus: "Key saved (masked)",
+      updatedAt: "2026-12-19T09:45:00.000Z",
     },
   ]
 }

@@ -3,6 +3,7 @@
 import * as React from "react"
 import { ChevronDownIcon, RotateCcwIcon, Trash2Icon } from "lucide-react"
 import { cn } from "../../lib/utils"
+import { useByokModels } from "../connectors/connectors-helpers"
 import { ResizableSplitPane } from "../shell/resizable-split-pane"
 import {
   getPublishedVersion,
@@ -63,6 +64,7 @@ function buildDiffHunks(lines: ReturnType<typeof computeConfigDiff>["instruction
 }
 
 export function AgentOverviewEditor({
+  orgSlug = "workoptional-ai",
   agent,
   viewingVersion,
   draftConfig,
@@ -76,6 +78,7 @@ export function AgentOverviewEditor({
   onDeleteDraft,
   validationError,
 }: {
+  orgSlug?: string
   agent: AgentStudioRecord
   viewingVersion: AgentVersionRecord
   draftConfig: AgentVersionConfig
@@ -89,6 +92,39 @@ export function AgentOverviewEditor({
   onDeleteDraft: (version: number) => void
   validationError?: string | null
 }) {
+  const byokModels = useByokModels(orgSlug)
+  const modelOptions = React.useMemo(() => {
+    const map = new Map<string, { key: string; label: string }>()
+    for (const opt of STUDIO_MODEL_OPTIONS) {
+      map.set(opt.key, { key: opt.key, label: opt.label })
+    }
+    for (const entry of byokModels) {
+      if (!entry.enabled) continue
+      const key = `${entry.modelRef.id}:${entry.modelRef.version}`
+      if (!map.has(key)) {
+        const vendorPrefix =
+          entry.vendor === "managed"
+            ? "Managed"
+            : entry.vendor === "muse"
+              ? "Muse"
+              : entry.vendor === "anthropic"
+                ? "Anthropic"
+                : entry.vendor === "openai"
+                  ? "OpenAI"
+                  : entry.vendor === "google"
+                    ? "Google"
+                    : entry.vendor === "xai"
+                      ? "xAI"
+                      : entry.vendor === "mistral"
+                        ? "Mistral"
+                        : entry.vendor === "openrouter"
+                          ? "OpenRouter"
+                          : "Custom"
+        map.set(key, { key, label: `${vendorPrefix} · ${entry.label}` })
+      }
+    }
+    return Array.from(map.values())
+  }, [byokModels])
   const currentPublished = getPublishedVersion(agent)
   const diff = React.useMemo(
     () => computeConfigDiff(currentPublished?.config ?? null, draftConfig),
@@ -205,7 +241,7 @@ export function AgentOverviewEditor({
                 }}
                 className="h-9 w-full appearance-none truncate rounded-lg border border-border-strong/80 bg-background/60 px-3 pr-9 text-[13px] text-foreground transition-colors focus:border-primary/50 focus:bg-card focus:outline-none focus:ring-2 focus:ring-primary/15"
               >
-                {STUDIO_MODEL_OPTIONS.map((opt) => (
+                {modelOptions.map((opt) => (
                   <option key={opt.key} value={opt.key}>
                     {opt.label}
                   </option>
@@ -218,7 +254,7 @@ export function AgentOverviewEditor({
               />
             </div>
             <p className="text-[12px] text-muted-foreground">
-              Managed in Administration → Connectors (AI Providers).
+              Connect Muse, Claude, OpenAI, Gemini, xAI, Mistral &amp; custom models in Connectors → AI Providers (BYOK).
             </p>
           </div>
 
