@@ -124,7 +124,15 @@ export function WorkflowStudio({
   const [runLimit, setRunLimit] = React.useState(RUNS_HISTORY_PAGE_SIZE)
 
   const autoRanRef = React.useRef(false)
+  const runTimersRef = React.useRef<number[]>([])
   const menuRef = React.useRef<HTMLDivElement>(null)
+
+  React.useEffect(() => {
+    return () => {
+      for (const t of runTimersRef.current) window.clearTimeout(t)
+      runTimersRef.current = []
+    }
+  }, [])
 
   React.useEffect(() => {
     if (!menuOpen) return
@@ -144,23 +152,47 @@ export function WorkflowStudio({
 
   const [checking,check]=React.useState(false)
   const handleRunShowcase = React.useCallback(() => {
-    const result = runWorkflowDryRun(org.slug, workflow.id, {
-      expiredConnectorIds: [...expiredConnectorIds],
-      useDraft: workflow.hasDraft,
-      simulateQualityRework,
-      projectId: org.projects[0]?.id ?? null,
+    for (const t of runTimersRef.current) window.clearTimeout(t)
+    runTimersRef.current = []
+    setInspectorOpen(false)
+    setTab("canvas")
+
+    const effective = getEffectiveWorkflowSteps(workflow)
+    const finishRun = () => {
+      setRunningStepId(null)
+      const result = runWorkflowDryRun(org.slug, workflow.id, {
+        expiredConnectorIds: [...expiredConnectorIds],
+        useDraft: workflow.hasDraft,
+        simulateQualityRework,
+        projectId: org.projects[0]?.id ?? null,
+      })
+      if (!result) return
+      setLatestDryRun(result)
+      setSelectedRunId(result.runId)
+      emitWorkflowDryRunSignal(org, workflow, result)
+      setNotice({
+        tone: result.overallStatus === "blocked_connector" ? "error" : "info",
+        text:
+          result.overallStatus === "blocked_connector"
+            ? `Test run paused — reconnect ${result.blockedConnectorIds.join(", ")} first. Nothing was sent externally.`
+            : `Test run complete (${effective.length} steps passed safely — nothing published externally).`,
+      })
+    }
+
+    if (effective.length === 0 || process.env.NODE_ENV === "test") {
+      finishRun()
+      return
+    }
+
+    // Animate execution visibly node-by-node across the canvas like n8n.
+    effective.forEach((step, idx) => {
+      const id = window.setTimeout(() => {
+        setRunningStepId(step.id)
+      }, idx * 320)
+      runTimersRef.current.push(id)
     })
-    if (!result) return
-    setLatestDryRun(result)
-    setSelectedRunId(result.runId)
-    emitWorkflowDryRunSignal(org, workflow, result)
-    setNotice({
-      tone: result.overallStatus === "blocked_connector" ? "error" : "info",
-      text:
-        result.overallStatus === "blocked_connector"
-          ? `Dry-run ${result.runId} blocked by expired connector (${result.blockedConnectorIds.join(", ")}). External side effects blocked.`
-          : `Dry-run ${result.runId} completed safely with external side effects blocked.`,
-    })
+    const doneTimer = window.setTimeout(finishRun, effective.length * 320 + 180)
+    runTimersRef.current.push(doneTimer)
   }, [org, workflow, expiredConnectorIds, simulateQualityRework])
 
   React.useEffect(() => {
@@ -267,6 +299,33 @@ export function WorkflowStudio({
     setSelection({ kind: "step", stepId: nextStep.id })
     setInspectorOpen(true)
     setNotice({ tone: "info", text: `Added ${nextStep.name} to draft.` })
+  }
+
+  const handleDuplicateStep = (stepId: string) => {
+    if (!canAdmin) return
+    const target = steps.find((s) => s.id === stepId)
+    if (!target) return
+    const cloned = {
+      ...target,
+      id: `step-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      name: `${target.name} (Copy)`,
+      position: undefined,
+    }
+    addWorkflowStep(org.slug, workflow.id, cloned, stepId)
+    setSelection({ kind: "step", stepId: cloned.id })
+    setInspectorOpen(true)
+    setNotice({ tone: "info", text: `Duplicated "${target.name}" into draft.` })
+  }
+
+  const handleDeleteStep = (stepId: string) => {
+    if (!canAdmin) return
+    removeWorkflowStep(org.slug, workflow.id, stepId)
+    if (selection.kind === "step" && selection.stepId === stepId) {
+      const remaining = steps.filter((s) => s.id !== stepId)
+      if (remaining[0]) setSelection({ kind: "step", stepId: remaining[0].id })
+      else setInspectorOpen(false)
+    }
+    setNotice({ tone: "info", text: "Removed step from draft." })
   }
 
   const handlePublish = () => {
@@ -573,14 +632,7 @@ export function WorkflowStudio({
                 }}
                 onAddStep={handleAddStep}
                 onMoveStep={(stepId, dir) => moveWorkflowStep(org.slug, workflow.id, stepId, dir)}
-                onRemoveStep={(stepId) => {
-                  removeWorkflowStep(org.slug, workflow.id, stepId)
-                  if (selection.kind === "step" && selection.stepId === stepId) {
-                    const remaining = steps.filter((s) => s.id !== stepId)
-                    if (remaining[0]) setSelection({ kind: "step", stepId: remaining[0].id })
-                    else setInspectorOpen(false)
-                  }
-                }}
+                onRemoveStep={handleDeleteStep}
                 onUpdateStepPosition={(stepId, position) =>
                   updateWorkflowStep(org.slug, workflow.id, stepId, { position })
                 }
@@ -606,6 +658,8 @@ export function WorkflowStudio({
                 expiredConnectorIds={expiredConnectorIds}
                 latestDryRun={latestDryRun}
                 onClose={() => setInspectorOpen(false)}
+                onDuplicateStep={handleDuplicateStep}
+                onDeleteStep={handleDeleteStep}
                 onUpdateStep={(stepId, patch) =>
                   updateWorkflowStep(org.slug, workflow.id, stepId, patch)
                 }

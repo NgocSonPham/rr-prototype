@@ -67,6 +67,64 @@ export type CanvasSelection =
   | { kind: "step"; stepId: string }
 
 const TRIGGER_NODE_ID = "__trigger__"
+
+function describeScheduleHuman(cronExpr?: string, timezone?: string): string {
+  if (!cronExpr) return "Runs on a schedule"
+  const parts = cronExpr.trim().split(/\s+/)
+  if (parts.length !== 5) return `${cronExpr}${timezone ? ` · ${timezone}` : ""}`
+  const [min, hour, dom, mon, dow] = parts
+  const hh = /^\d+$/.test(hour ?? "") ? String(hour).padStart(2, "0") : null
+  const mm = /^\d+$/.test(min ?? "") ? String(min).padStart(2, "0") : null
+  const timeLabel = hh && mm ? `${hh}:${mm}` : null
+  if (hour?.startsWith("*/") && dom === "*" && mon === "*" && dow === "*") {
+    return `Every ${hour.slice(2)} hours`
+  }
+  if (timeLabel && dom === "*" && mon === "*") {
+    if (dow === "*") return `Every day at ${timeLabel}`
+    if (dow === "1-5") return `Weekdays at ${timeLabel}`
+    if (dow === "1") return `Every Monday at ${timeLabel}`
+    if (dow === "5") return `Every Friday at ${timeLabel}`
+  }
+  return `${cronExpr}${timezone ? ` · ${timezone}` : ""}`
+}
+
+const NON_TECH_STEP_OPTIONS: ReadonlyArray<{
+  kind: WorkflowStepKind
+  title: string
+  hint: string
+  tone: string
+}> = [
+  {
+    kind: "agent",
+    title: "AI Specialist",
+    hint: "Scout, Ollie, Inky, or another agent researches or writes",
+    tone: "bg-violet-500/12 text-violet-700",
+  },
+  {
+    kind: "human_go",
+    title: "Your Approval (GO)",
+    hint: "Pause and send to Need you for your sign-off",
+    tone: "bg-primary/12 text-primary",
+  },
+  {
+    kind: "quality_gate",
+    title: "Quality Check",
+    hint: "Check against your Brand Kit and auto-rework if needed",
+    tone: "bg-emerald-500/12 text-emerald-700",
+  },
+  {
+    kind: "condition",
+    title: "If / Else Branch",
+    hint: "Split the flow into True and False paths",
+    tone: "bg-amber-500/12 text-amber-800",
+  },
+  {
+    kind: "connector_action",
+    title: "App Action",
+    hint: "Publish or send via Facebook, LinkedIn, Email, or Inbox",
+    tone: "bg-slate-500/12 text-slate-700",
+  },
+]
 const NODE_WIDTH = 278
 const NODE_HEIGHT = 152
 const GAP_X = 88
@@ -250,6 +308,7 @@ export function WorkflowFlowCanvas({
 }) {
   const [direction, setDirection] = React.useState<CanvasLayoutDirection>("horizontal")
   const [dryRunDismissed, setDryRunDismissed] = React.useState(false)
+  const [dockAddOpen, setDockAddOpen] = React.useState(false)
   const [viewport, setViewport] = React.useState<CanvasViewport>({
     x: 44,
     y: 120,
@@ -375,24 +434,22 @@ export function WorkflowFlowCanvas({
     return () => observer.disconnect()
   }, [])
 
-  // Auto-fit when workflow ID, direction, or first container measurement settles.
-  // For wide horizontal pipelines, keep an immediately legible default zoom (>= 0.78) anchored near the start
-  // while the explicit "Fit" button zooms all the way out to show every node at once.
+  // Smart auto-fit: show the whole workflow from Trigger to Publish immediately on open.
   React.useEffect(() => {
     const sig = `${workflow.id}:${direction}:${orderedNodeIds.length}:${Math.round(containerSize.width / 20)}:${Math.round(containerSize.height / 20)}`
     if (lastFitSignatureRef.current === sig) return
     lastFitSignatureRef.current = sig
     const raf = window.requestAnimationFrame(() => {
-      const fit = computeFitViewport(nodeBoxes, containerSize.width, containerSize.height, 44)
-      if (direction === "horizontal" && fit.zoom < 0.78 && nodeBoxes.length > 0) {
-        const readableZoom = 0.8
+      const fit = computeFitViewport(nodeBoxes, containerSize.width, containerSize.height, 56)
+      if (direction === "horizontal" && fit.zoom < 0.52 && nodeBoxes.length > 0) {
+        const readableZoom = 0.62
         const first = nodeBoxes[0]!
         const centeredY = Math.round(
-          (containerSize.height - NODE_HEIGHT * readableZoom) / 2 - first.y * readableZoom - 20,
+          (containerSize.height - NODE_HEIGHT * readableZoom) / 2 - first.y * readableZoom - 16,
         )
         setViewport({
           x: 32 - first.x * readableZoom,
-          y: Math.max(24, centeredY),
+          y: Math.max(48, centeredY),
           zoom: readableZoom,
         })
       } else {
@@ -448,6 +505,7 @@ export function WorkflowFlowCanvas({
   const handleSurfacePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return
     setOpenAddSlot(null)
+    setDockAddOpen(false)
     panStateRef.current = {
       pointerId: e.pointerId,
       startX: e.clientX,
@@ -660,6 +718,48 @@ export function WorkflowFlowCanvas({
     }
     return arcs
   }, [steps, nodePositions, direction])
+
+  // Condition True/False visual branch paths below each Condition node
+  const conditionBranches = React.useMemo(() => {
+    const items: Array<{
+      key: string
+      stepId: string
+      branchIndex: number
+      isTrue: boolean
+      label: string
+      targetSummary: string
+      path: string
+      cardX: number
+      cardY: number
+    }> = []
+    for (const step of steps) {
+      if (step.kind !== "condition" || step.branches.length === 0) continue
+      const pos = nodePositions[step.id]
+      if (!pos) continue
+      const originX = pos.x + NODE_WIDTH / 2
+      const originY = pos.y + NODE_HEIGHT
+      const branches = step.branches.slice(0, 2)
+      branches.forEach((b, idx) => {
+        const isTrue = idx === 0
+        const offsetX = branches.length === 1 ? 0 : idx === 0 ? -96 : 96
+        const targetX = originX + offsetX
+        const targetY = originY + 86
+        const midY = originY + 42
+        items.push({
+          key: `cond-${step.id}-${b.id}`,
+          stepId: step.id,
+          branchIndex: idx,
+          isTrue,
+          label: b.label || (isTrue ? "True" : "False"),
+          targetSummary: b.targetSummary || (isTrue ? "Continue flow" : "Alternate path"),
+          path: `M ${originX} ${originY} C ${originX} ${midY}, ${targetX} ${midY}, ${targetX} ${targetY - 18}`,
+          cardX: targetX,
+          cardY: targetY,
+        })
+      })
+    }
+    return items
+  }, [steps, nodePositions])
 
   // Trailing "+" button after the final step
   const trailingSlot = React.useMemo(() => {
@@ -943,7 +1043,52 @@ export function WorkflowFlowCanvas({
                 />
               </g>
             ))}
+
+            {conditionBranches.map((br) => (
+              <path
+                key={br.key}
+                d={br.path}
+                fill="none"
+                stroke={br.isTrue ? "#10b981" : "#f59e0b"}
+                strokeWidth={1.85}
+                strokeLinecap="round"
+              />
+            ))}
           </svg>
+
+          {/* Visual True / False Condition Branch Badges */}
+          {conditionBranches.map((br) => (
+            <button
+              key={`${br.key}-card`}
+              type="button"
+              data-testid={`canvas-condition-branch-${br.isTrue ? "true" : "false"}`}
+              onClick={(e) => {
+                e.stopPropagation()
+                onSelect({ kind: "step", stepId: br.stepId })
+              }}
+              style={{
+                left: `${br.cardX}px`,
+                top: `${br.cardY}px`,
+                transform: "translate(-50%, -50%)",
+              }}
+              className={cn(
+                "absolute z-10 w-[176px] cursor-pointer rounded-xl border bg-card px-2.5 py-2 text-left shadow-xs transition hover:shadow-sm",
+                br.isTrue
+                  ? "border-emerald-500/45 hover:border-emerald-500"
+                  : "border-amber-500/45 hover:border-amber-500",
+              )}
+            >
+              <span
+                className={cn(
+                  "inline-flex items-center rounded px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wide",
+                  br.isTrue ? "bg-emerald-500/12 text-emerald-700" : "bg-amber-500/12 text-amber-800",
+                )}
+              >
+                {br.isTrue ? "If True" : "If False"} · {br.label}
+              </span>
+              <p className="mt-1 truncate text-[11px] text-muted-foreground">{br.targetSummary}</p>
+            </button>
+          ))}
 
           {/* Rework Arc Badges */}
           {reworkEdges.map((arc) => (
@@ -1063,11 +1208,11 @@ export function WorkflowFlowCanvas({
                 </div>
 
                 <p className="mt-2 line-clamp-2 text-[11.5px] text-muted-foreground">
-                  {primaryTrigger.kind === "schedule" && primaryTrigger.cronExpr
-                    ? `${primaryTrigger.cronExpr} · ${primaryTrigger.timezone ?? "UTC"}`
+                  {primaryTrigger.kind === "schedule"
+                    ? describeScheduleHuman(primaryTrigger.cronExpr, primaryTrigger.timezone)
                     : primaryTrigger.kind === "connector_event" && primaryTrigger.eventType
-                      ? `${connectorDisplayName(primaryTrigger.connectorId ?? "channel")} · ${primaryTrigger.eventType}`
-                      : "On-demand launch from Workflow Studio or Ikigai"}
+                      ? `When ${connectorDisplayName(primaryTrigger.connectorId ?? "channel")} receives ${primaryTrigger.eventType}`
+                      : "Starts when you click Run now or ask Ikigai"}
                 </p>
               </div>
 
@@ -1436,6 +1581,63 @@ export function WorkflowFlowCanvas({
             <RotateCcwIcon className="size-3" strokeWidth={1.9} aria-hidden="true" />
             <span className="hidden sm:inline">Tidy</span>
           </button>
+
+          {canEdit && (
+            <>
+              <span className="mx-0.5 h-4 w-px bg-border" aria-hidden="true" />
+              <div className="relative">
+                <button
+                  type="button"
+                  data-testid="canvas-add-step-btn"
+                  aria-expanded={dockAddOpen}
+                  onClick={() => setDockAddOpen((o) => !o)}
+                  className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg bg-primary px-2.5 text-[11px] font-semibold text-primary-foreground shadow-2xs transition-colors hover:bg-primary/90"
+                >
+                  <PlusIcon className="size-3.5" strokeWidth={2.2} aria-hidden="true" />
+                  <span>Add step</span>
+                </button>
+                {dockAddOpen && (
+                  <div
+                    role="menu"
+                    data-testid="canvas-add-step-menu"
+                    className="absolute bottom-10 left-0 z-50 w-72 rounded-xl border border-border-strong bg-card p-1.5 shadow-xl"
+                  >
+                    <p className="px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      Add a step to this flow
+                    </p>
+                    {NON_TECH_STEP_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.kind}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setDockAddOpen(false)
+                          const afterId =
+                            selection.kind === "step"
+                              ? selection.stepId
+                              : steps[steps.length - 1]?.id
+                          onAddStep(opt.kind, afterId)
+                        }}
+                        className="flex w-full cursor-pointer items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-muted"
+                      >
+                        <span className={cn("mt-0.5 inline-flex shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold", opt.tone)}>
+                          +
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-[12.5px] font-semibold text-foreground">
+                            {opt.title}
+                          </span>
+                          <span className="block text-[11px] leading-snug text-muted-foreground">
+                            {opt.hint}
+                          </span>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
 
           {onToggleInspector && (
             <>

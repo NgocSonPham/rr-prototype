@@ -11,6 +11,7 @@ import {
   ChevronDownIcon,
   ChevronRightIcon,
   CodeIcon,
+  CopyIcon,
   ImageIcon,
   LayersIcon,
   PlusIcon,
@@ -51,11 +52,28 @@ import {
 } from "./workflows-helpers"
 
 const CONTEXT_VARIABLE_CHIPS = [
-  "{{trigger.payload}}",
-  "{{prev.output}}",
-  "{{brand.kit}}",
-  "{{company.brain}}",
+  { token: "{{trigger.payload}}", label: "Trigger info" },
+  { token: "{{prev.output}}", label: "Previous step" },
+  { token: "{{brand.kit}}", label: "Brand Kit" },
+  { token: "{{company.brain}}", label: "Company Brain" },
 ] as const
+
+const SCHEDULE_PRESETS = [
+  { label: "Every day", cronForTime: (hh: string, mm: string) => `${Number(mm)} ${Number(hh)} * * *`, match: /^\d+\s+\d+\s+\*\s+\*\s+\*$/ },
+  { label: "Weekdays", cronForTime: (hh: string, mm: string) => `${Number(mm)} ${Number(hh)} * * 1-5`, match: /^\d+\s+\d+\s+\*\s+\*\s+1-5$/ },
+  { label: "Every Monday", cronForTime: (hh: string, mm: string) => `${Number(mm)} ${Number(hh)} * * 1`, match: /^\d+\s+\d+\s+\*\s+\*\s+1$/ },
+  { label: "Every 6 hours", cronForTime: () => "0 */6 * * *", match: /^0\s+\*\/6\s+\*\s+\*\s+\*$/ },
+] as const
+
+const SCHEDULE_TIMES = ["07:00", "08:00", "09:00", "12:00", "17:00", "20:00"] as const
+
+function extractTimeFromCron(cronExpr?: string): string {
+  const parts = (cronExpr ?? "").trim().split(/\s+/)
+  if (parts.length === 5 && /^\d+$/.test(parts[0]!) && /^\d+$/.test(parts[1]!)) {
+    return `${parts[1]!.padStart(2, "0")}:${parts[0]!.padStart(2, "0")}`
+  }
+  return "07:00"
+}
 
 export function WorkflowNodeInspector({
   orgSlug = "workoptional",
@@ -68,6 +86,8 @@ export function WorkflowNodeInspector({
   onUpdateTrigger,
   onOpenConnectors,
   onClose,
+  onDuplicateStep,
+  onDeleteStep,
 }: {
   orgSlug?: string
   workflow: WorkflowDefinition
@@ -79,9 +99,11 @@ export function WorkflowNodeInspector({
   onUpdateTrigger: (triggerId: string, patch: Partial<WorkflowTriggerBinding>) => void
   onOpenConnectors?: () => void
   onClose?: () => void
+  onDuplicateStep?: (stepId: string) => void
+  onDeleteStep?: (stepId: string) => void
 }) {
   const [inspectorTab, setInspectorTab] = React.useState<"config" | "io">("config")
-  const [retryCount, setRetryCount] = React.useState<number>(1)
+  const [showAdvancedCron, setShowAdvancedCron] = React.useState(false)
   const [newCheckText, setNewCheckText] = React.useState("")
   const [newSampleKey, setNewSampleKey] = React.useState("")
   const [newSampleValue, setNewSampleValue] = React.useState("")
@@ -258,37 +280,113 @@ export function WorkflowNodeInspector({
                   </select>
                 </div>
 
-                {selectedTrigger.kind === "schedule" && (
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div className="space-y-1.5">
-                      <label htmlFor="wf-trigger-cron" className="block text-[12px] font-semibold text-foreground">
-                        Cron expression
-                      </label>
-                      <input
-                        id="wf-trigger-cron"
-                        type="text"
-                        value={selectedTrigger.cronExpr ?? ""}
-                        disabled={!canEdit}
-                        onChange={(e) => onUpdateTrigger(selectedTrigger.id, { cronExpr: e.target.value })}
-                        placeholder="0 8 * * 1-5"
-                        className="h-8.5 w-full rounded-lg border border-border-strong/80 bg-background/70 px-3 font-mono text-[12px] text-foreground outline-none focus:border-primary/60 disabled:opacity-65"
-                      />
+                {selectedTrigger.kind === "schedule" && (() => {
+                  const currentTime = extractTimeFromCron(selectedTrigger.cronExpr)
+                  const [curH, curM] = currentTime.split(":")
+                  const activePreset =
+                    SCHEDULE_PRESETS.find((p) => p.match.test((selectedTrigger.cronExpr ?? "").trim())) ??
+                    SCHEDULE_PRESETS[0]
+                  return (
+                    <div className="space-y-3 rounded-xl border border-border-strong/75 bg-muted/20 p-3.5">
+                      <div className="space-y-1.5">
+                        <span className="block text-[12px] font-semibold text-foreground">How often should this run?</span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {SCHEDULE_PRESETS.map((preset) => {
+                            const active = activePreset.label === preset.label
+                            return (
+                              <button
+                                key={preset.label}
+                                type="button"
+                                disabled={!canEdit}
+                                onClick={() =>
+                                  onUpdateTrigger(selectedTrigger.id, {
+                                    cronExpr: preset.cronForTime(curH ?? "07", curM ?? "00"),
+                                  })
+                                }
+                                className={cn(
+                                  "cursor-pointer rounded-full border px-2.5 py-1 text-[11.5px] font-medium transition-colors",
+                                  active
+                                    ? "border-foreground bg-foreground text-background"
+                                    : "border-border-strong/75 bg-card text-foreground/85 hover:bg-muted",
+                                  !canEdit && "cursor-not-allowed opacity-60",
+                                )}
+                              >
+                                {preset.label}
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </div>
+
+                      {activePreset.label !== "Every 6 hours" && (
+                        <div className="space-y-1.5">
+                          <label htmlFor="wf-trigger-time" className="block text-[12px] font-semibold text-foreground">
+                            Run time
+                          </label>
+                          <select
+                            id="wf-trigger-time"
+                            value={SCHEDULE_TIMES.includes(currentTime as (typeof SCHEDULE_TIMES)[number]) ? currentTime : "07:00"}
+                            disabled={!canEdit}
+                            onChange={(e) => {
+                              const [hh, mm] = e.target.value.split(":")
+                              onUpdateTrigger(selectedTrigger.id, {
+                                cronExpr: activePreset.cronForTime(hh ?? "07", mm ?? "00"),
+                              })
+                            }}
+                            className="h-8.5 w-full rounded-lg border border-border-strong/80 bg-card px-2.5 text-[12.5px] text-foreground outline-none focus:border-primary/60 disabled:opacity-65"
+                          >
+                            {SCHEDULE_TIMES.map((t) => (
+                              <option key={t} value={t}>
+                                {t} ({selectedTrigger.timezone ?? "Asia/Ho_Chi_Minh"})
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => setShowAdvancedCron((v) => !v)}
+                        className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground"
+                      >
+                        {showAdvancedCron ? <ChevronDownIcon className="size-3" /> : <ChevronRightIcon className="size-3" />}
+                        <span>Advanced schedule (Cron)</span>
+                      </button>
+
+                      {showAdvancedCron && (
+                        <div className="grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-2">
+                          <div className="space-y-1">
+                            <label htmlFor="wf-trigger-cron" className="block text-[11px] font-semibold text-foreground">
+                              Cron expression
+                            </label>
+                            <input
+                              id="wf-trigger-cron"
+                              type="text"
+                              value={selectedTrigger.cronExpr ?? ""}
+                              disabled={!canEdit}
+                              onChange={(e) => onUpdateTrigger(selectedTrigger.id, { cronExpr: e.target.value })}
+                              placeholder="0 8 * * 1-5"
+                              className="h-8 w-full rounded-lg border border-border-strong/80 bg-card px-2.5 font-mono text-[11.5px] text-foreground outline-none focus:border-primary/60 disabled:opacity-65"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label htmlFor="wf-trigger-tz" className="block text-[11px] font-semibold text-foreground">
+                              Timezone
+                            </label>
+                            <input
+                              id="wf-trigger-tz"
+                              type="text"
+                              value={selectedTrigger.timezone ?? "Asia/Ho_Chi_Minh"}
+                              disabled={!canEdit}
+                              onChange={(e) => onUpdateTrigger(selectedTrigger.id, { timezone: e.target.value })}
+                              className="h-8 w-full rounded-lg border border-border-strong/80 bg-card px-2.5 text-[11.5px] text-foreground outline-none focus:border-primary/60 disabled:opacity-65"
+                            />
+                          </div>
+                        </div>
+                      )}
                     </div>
-                    <div className="space-y-1.5">
-                      <label htmlFor="wf-trigger-tz" className="block text-[12px] font-semibold text-foreground">
-                        Timezone
-                      </label>
-                      <input
-                        id="wf-trigger-tz"
-                        type="text"
-                        value={selectedTrigger.timezone ?? "Asia/Ho_Chi_Minh"}
-                        disabled={!canEdit}
-                        onChange={(e) => onUpdateTrigger(selectedTrigger.id, { timezone: e.target.value })}
-                        className="h-8.5 w-full rounded-lg border border-border-strong/80 bg-background/70 px-3 text-[12px] text-foreground outline-none focus:border-primary/60 disabled:opacity-65"
-                      />
-                    </div>
-                  </div>
-                )}
+                  )
+                })()}
 
                 {selectedTrigger.kind === "connector_event" && (
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -481,16 +579,17 @@ export function WorkflowNodeInspector({
                     className="w-full rounded-lg border border-border-strong/80 bg-background/70 p-2.5 text-[12px] leading-relaxed text-foreground outline-none focus:border-primary/60 disabled:opacity-65"
                   />
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[11px] text-muted-foreground">Insert variable:</span>
+                    <span className="text-[11px] text-muted-foreground">Insert context:</span>
                     {CONTEXT_VARIABLE_CHIPS.map((chip) => (
                       <button
-                        key={chip}
+                        key={chip.token}
                         type="button"
+                        title={`Insert ${chip.token}`}
                         disabled={!canEdit}
-                        onClick={() => appendVariableToPrompt(selectedStep, chip)}
-                        className="cursor-pointer rounded border border-border-strong/75 bg-muted/40 px-1.5 py-0.5 font-mono text-[10.5px] text-foreground/85 hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+                        onClick={() => appendVariableToPrompt(selectedStep, chip.token)}
+                        className="cursor-pointer rounded-full border border-border-strong/75 bg-muted/40 px-2 py-0.5 text-[11px] font-medium text-foreground/85 hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        {chip}
+                        + {chip.label}
                       </button>
                     ))}
                   </div>
@@ -500,19 +599,22 @@ export function WorkflowNodeInspector({
                 <div className="grid grid-cols-1 gap-3 rounded-xl border border-border-strong/75 bg-muted/20 p-3.5 sm:grid-cols-2">
                   <div className="space-y-1">
                     <label htmlFor="wf-step-retry" className="block text-[11.5px] font-semibold text-foreground">
-                      Retry on fail (0–3)
+                      If this step fails
                     </label>
                     <select
                       id="wf-step-retry"
-                      value={retryCount}
+                      data-testid="inspector-step-retry-select"
+                      value={selectedStep.retryCount ?? 1}
                       disabled={!canEdit}
-                      onChange={(e) => setRetryCount(Number(e.target.value))}
+                      onChange={(e) =>
+                        onUpdateStep(selectedStep.id, { retryCount: Number(e.target.value) })
+                      }
                       className="h-8 w-full rounded-md border border-border-strong/75 bg-card px-2 text-[12px] text-foreground outline-none"
                     >
-                      <option value={0}>0 retries (fail fast)</option>
-                      <option value={1}>1 retry (default)</option>
-                      <option value={2}>2 retries</option>
-                      <option value={3}>3 retries (max)</option>
+                      <option value={0}>Stop immediately</option>
+                      <option value={1}>Try 1 more time (recommended)</option>
+                      <option value={2}>Try up to 2 times</option>
+                      <option value={3}>Try up to 3 times</option>
                     </select>
                   </div>
 
@@ -683,6 +785,33 @@ export function WorkflowNodeInspector({
           </div>
         )}
       </div>
+
+      {canEdit && selectedStep && (onDuplicateStep || onDeleteStep) && (
+        <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-border/80 bg-muted/20 px-4 py-2.5">
+          {onDuplicateStep ? (
+            <button
+              type="button"
+              data-testid="inspector-duplicate-step-btn"
+              onClick={() => onDuplicateStep(selectedStep.id)}
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-border-strong/80 bg-card px-2.5 text-[12px] font-medium text-foreground hover:bg-muted"
+            >
+              <CopyIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
+              <span>Duplicate step</span>
+            </button>
+          ) : <span />}
+          {onDeleteStep && (
+            <button
+              type="button"
+              data-testid="inspector-delete-step-btn"
+              onClick={() => onDeleteStep(selectedStep.id)}
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-destructive/30 bg-card px-2.5 text-[12px] font-medium text-destructive hover:bg-danger-soft/70"
+            >
+              <Trash2Icon className="size-3.5" aria-hidden="true" />
+              <span>Delete step</span>
+            </button>
+          )}
+        </footer>
+      )}
     </div>
   )
 }

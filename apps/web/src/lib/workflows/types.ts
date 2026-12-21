@@ -42,6 +42,7 @@ export type AgentWorkflowStep = WorkflowStepCanvasFields & {
   promptTemplate: string
   requiredConnectorIds?: string[]
   readOnlyPublicBrain?: boolean
+  retryCount?: number
   outputArtifactTitle?: string
   outputArtifactType?: string
 }
