@@ -21,9 +21,11 @@ export const suggestedPlan: ScoutPlan = {
   keywords:"AI workflow · human judgment · reclaim time · founder productivity",
 }
 export function refineScoutPlan(plan:ScoutPlan, text:string) {
-  const hour = text.match(/\b(\d{1,2})(?::(\d{2})|(?=\s*(?:am|pm|ict)\b))\s*(am|pm|ict)?/i)
-  const time = hour && Number(hour[1])<24 && Number(hour[2]||0)<60
-    ? String(hour[3] && /am|pm/i.test(hour[3]) ? Number(hour[1])%12+(/pm/i.test(hour[3])?12:0) : Number(hour[1])).padStart(2,"0")+":"+(hour[2]||"00")
+  const hour = text.match(/\b(\d{1,2})(?::(\d{2})|h(\d{2})?|(?=\s*(?:am|pm|ict)\b))\s*(am|pm|ict)?/i)
+  const mins = hour?.[2] || hour?.[3] || "00"
+  const meridiem = hour?.[4]
+  const time = hour && Number(hour[1])<24 && Number(mins)<60
+    ? String(meridiem && /am|pm/i.test(meridiem) ? Number(hour[1])%12+(/pm/i.test(meridiem)?12:0) : Number(hour[1])).padStart(2,"0")+":"+mins.padStart(2,"0")
     : plan.time
   const remove = text.match(/(?:exclude|omit|remove)\s+(?:keywords?\s*:?\s*)?(.+)/i)?.[1]?.toLowerCase()
   const keep = (terms:string) => terms.split(" · ").filter(term=>!remove?.includes(term.toLowerCase())).join(" · ")

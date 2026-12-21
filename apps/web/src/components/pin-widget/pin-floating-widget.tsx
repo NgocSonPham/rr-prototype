@@ -163,7 +163,11 @@ export function PinFloatingWidget({
     ...published,
     section,
   }), [screen, published, section])
-  const campaign = IS_MOCK && dockOpen && published?.section.startsWith("Campaign Detail") ? published.entityId : null
+  const activeWorkflowId = IS_MOCK && dockOpen && published?.section === "Workflows" && published?.entityId ? published.entityId : null
+  const workflowEditScope =
+    IS_MOCK && dockOpen && published?.entityId && (published.section.startsWith("Campaign Detail") || published.section === "Workflows")
+      ? `${published.section}:${published.entityId}`
+      : null
   const refine = React.useRef<(text:string)=>void>(null)
   const refining = React.useRef(false)
   const assistantName = assistant?.data?.profile?.name?.trim() || "Ikigai"
@@ -266,7 +270,7 @@ export function PinFloatingWidget({
     async (rawText: string) => {
       const trimmed = rawText.trim()
       if (!trimmed || busy) return
-      if (refine.current && !attachments.assets.length && (refining.current || /workflow|keywords?|sources?|exclude|run (at|time)/i.test(trimmed))) {
+      if (refine.current && !attachments.assets.length && (refining.current || activeWorkflowId || /workflow|keywords?|sources?|exclude|run (at|time)|giờ|lịch|nguồn|từ khoá/i.test(trimmed))) {
         refine.current(trimmed)
         refining.current=false
         setInput("")
@@ -342,7 +346,7 @@ export function PinFloatingWidget({
         setBusy(false)
       }
     },
-    [assistant, busy, onSendPrompt, screenCtx, shareContext, attachments, orgSlug],
+    [assistant, busy, onSendPrompt, screenCtx, shareContext, attachments, orgSlug, activeWorkflowId],
   )
 
   const submitPromptRef = React.useRef(submitPrompt)
@@ -419,9 +423,21 @@ export function PinFloatingWidget({
 
           {/* Messages Feed */}
           <div ref={feed} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-muted/20 p-3.5">
-            {campaign && shareContext && <WorkflowUpdate key={campaign} campaign={campaign} ref={refine}
-              focus={()=>{refining.current=true;feed.current?.parentElement?.querySelector("textarea")?.focus()}}/>}
-            {messages.length === 0 && !(campaign && shareContext) ? (
+            {workflowEditScope && shareContext && (
+              <WorkflowUpdate
+                key={workflowEditScope}
+                campaign={workflowEditScope}
+                orgSlug={orgSlug}
+                workflowId={activeWorkflowId}
+                workflowTitle={activeWorkflowId ? published?.entityTitle : null}
+                ref={refine}
+                focus={() => {
+                  refining.current = true
+                  feed.current?.parentElement?.querySelector("textarea")?.focus()
+                }}
+              />
+            )}
+            {messages.length === 0 && !(workflowEditScope && shareContext) ? (
               <div className="flex min-h-full flex-col items-center justify-center gap-2 px-2 text-center">
                 <span className="size-11 overflow-hidden rounded-full ring-2 ring-border">
                   <Portrait index={avatarIndex} />
