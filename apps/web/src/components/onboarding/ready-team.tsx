@@ -40,8 +40,9 @@ export function ReadyTeam({
           Ready to meet <span className="text-[#d51027]">Ikigai</span> &amp; your team?
         </h1>
         <p className="studio-lede">
-          Your Brand Kit is set. Say hello to Ikigai — your single point of contact who brings all 7
-          WorkOptional specialists together to research, write, schedule, and grow with you.
+          Your brand is set up and your AI agent team is ready. Say hello to Ikigai — your lead
+          partner ready to brainstorm campaigns, execute across every channel, and drive real
+          revenue with you.
         </p>
         <div className="flex flex-wrap items-center gap-4">
           <button
