@@ -1451,7 +1451,7 @@ export function ApprovalsHub({
               <div className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row">
                 <nav
                   aria-label="Items needing your review"
-                  className="flex shrink-0 flex-col gap-1.5 overflow-y-auto pr-0.5 max-lg:max-h-56 lg:w-[320px] xl:w-[350px]"
+                  className="flex shrink-0 flex-col gap-1.5 overflow-y-auto pr-0.5 max-lg:max-h-56 lg:w-[260px] xl:w-[275px]"
                 >
                   {nowRows.map((row) => {
                     const selected = activeNow?.key === row.key
@@ -1612,7 +1612,7 @@ export function ApprovalsHub({
             <div className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row">
               <nav
                 aria-label="Upcoming scheduled items"
-                className="flex shrink-0 flex-col gap-1.5 overflow-y-auto pr-0.5 max-lg:max-h-56 lg:w-[320px] xl:w-[350px]"
+                className="flex shrink-0 flex-col gap-1.5 overflow-y-auto pr-0.5 max-lg:max-h-56 lg:w-[260px] xl:w-[275px]"
               >
                 {upcomingRows.map((row) => {
                   const selected = activeUpcoming?.key === row.key
