@@ -24,7 +24,6 @@ import {
   Plus,
   X,
 } from "lucide-react"
-import { Portrait } from "@/components/assistant/portrait"
 import { Input } from "@/components/ui/input"
 import { markDemoOnboarded } from "@/lib/auth"
 import { getClient, IS_MOCK } from "@/lib/data/client"
@@ -44,6 +43,7 @@ import { createProject, normalize, type Profile, type Project } from "./adapter"
 import { samplePalette } from "./image-palette"
 import { AssetImage } from "./visual"
 import { Assets } from "./assets"
+import { AgentArt } from "../../agent-art"
 import { ReadyTeam } from "../ready-team"
 import { TREND_THREAD } from "@/lib/content-os/editorial"
 import { BrandBook } from "./brand-book"
@@ -628,15 +628,33 @@ export function CompanyStudio({
     transitionTo(target, "")
   }
 
-  const back = !reopened && (stage!=="source" || onBack) && (
-    <button className="mb-3 block text-sm font-medium text-zinc-500 hover:text-zinc-950" disabled={saving || readingSources} onClick={()=>{
-      setEditingFindings(false)
-      if(stage==="source") return onBack?.()
-      if(stage==="review") return transitionTo("source")
-      if(stage==="ask") return transitionTo(hasSourceData?"review":"source")
-      if(stage==="style") return handleJumpStep(studio.asked.at(-1) ?? (hasSourceData?"goal":"voice"))
-      handleJumpStep(stage==="motif"?"style":"motif")
-    }}>← Back</button>
+  const back = !reopened && (stage !== "source" || onBack) && (
+    <button
+      type="button"
+      className="inline-flex h-6 cursor-pointer items-center text-[13px] leading-none font-medium text-zinc-500 transition-colors hover:text-zinc-950 disabled:opacity-45"
+      disabled={saving || readingSources}
+      onClick={() => {
+        setEditingFindings(false)
+        if (stage === "source") return onBack?.()
+        if (stage === "review") return transitionTo("source")
+        if (stage === "ask") return transitionTo(hasSourceData ? "review" : "source")
+        if (stage === "style") return handleJumpStep(studio.asked.at(-1) ?? (hasSourceData ? "goal" : "voice"))
+        handleJumpStep(stage === "motif" ? "style" : "motif")
+      }}
+    >
+      ← Back
+    </button>
+  )
+
+  const studioTopBar = (
+    <div className="mb-2 flex min-h-6 flex-wrap items-center gap-3 text-[13px]">
+      {back}
+      {back && <span className="h-3.5 w-px shrink-0 bg-zinc-200" aria-hidden="true" />}
+      <span className="inline-flex h-6 items-center gap-2 font-semibold text-zinc-700">
+        <AgentArt id="ollie" size={22} />
+        <span className="leading-none">{designer}</span>
+      </span>
+    </div>
   )
 
   // Real source extraction via /api/entry with abort & race protection
@@ -1113,12 +1131,6 @@ export function CompanyStudio({
   })()
 
   const nextQuestion = remainingQuestions[0]
-  const suggestion = nextQuestion ? {
-    offer: "Tell me what you offer so your first post explains what you do.",
-    audience: "Next, pick who you want to reach.",
-    voice: "Next, try a few voices for your first post.",
-    goal: "Next, choose what readers should do after reading your post.",
-  }[nextQuestion] : hasUploadedLogo ? "Let’s check how your colors and logo work together." : "Let’s pick a visual style and create a logo to match."
   const resetAnalysis = () => {
     if (p.analyzedUrls?.length || studio.sourceSummaries?.length) {
       patchStudio({ sourceSummaries: [] })
@@ -1239,11 +1251,7 @@ export function CompanyStudio({
           <div className={`studio-split stage-${stage}`}>
             {stage === "source" && (
               <section className="studio-col studio-arrival">
-                {back}
-                <div className="studio-assistant-badge">
-                  <Portrait index={0} />
-                  <span>{designer}</span>
-                </div>
+                {studioTopBar}
                 <h1 className={org.name.length > 32 ? "studio-long-name" : undefined}>
                   {org.name.length <= 32 && "Let’s build a "}Brand&nbsp;Kit <span className="studio-for">for <bdi className="studio-company-name">{org.name}</bdi></span>
                 </h1>
@@ -1336,63 +1344,239 @@ export function CompanyStudio({
             )}
 
             {stage === "review" && (
-              <section className="studio-col studio-arrival">
-                {back}
-                <div className="studio-assistant-badge"><Portrait index={0} /> {designer}</div>
-                <h1>Your brand at a glance</h1>
-                {sourceNotice && <p role="status">{sourceNotice}</p>}
-                {failedSources.length > 0 && <p className="studio-alert">I couldn’t read {failedSources.join(", ")}. <button type="button" className="underline" onClick={() => { resetAnalysis(); transitionTo("source") }}>Review links and files</button></p>}
-                <section className="studio-profile" aria-label="Brand profile">
-                  <div className="studio-summary-heading">
-                    <h2 className="min-w-0 flex-1">{brandName}</h2>
-                    <button type="button" className="studio-link" onClick={() => {
-                      setEditingFindings(!editingFindings)
-                    }}>
-                      {editingFindings ? <Check size={15} /> : <Pencil size={14} />}
-                      {editingFindings ? "Done" : "Edit details"}
-                    </button>
+              <div className="review-stage-shell studio-arrival">
+                {/* Compact 2-row header spanning full width above both equal cards */}
+                <header className="review-stage-header">
+                  {studioTopBar}
+                  <div className="flex flex-wrap items-end justify-between gap-3">
+                    <h1>Your brand at a glance</h1>
+                    {sourceNotice && <p role="status" className="text-sm text-zinc-500">{sourceNotice}</p>}
                   </div>
-                  <div className="studio-findings">
-                    {([
-                      ["description", "What you offer", Package],
-                      ["audience", "Audience", Users],
-                      ["voice", "Voice", MessageCircle],
-                      ["avoid", "What to avoid", Ban],
-                      ["language", "Language", Languages],
-                    ] as const).map(([key, label, Icon]) => {
-                      const entry = p.profile[key]
-                      if (!entry) return null
-                      const detail = key === "language"
-                      return (
-                        <div key={key} className={detail ? "studio-detail" : "studio-fact"}>
-                          <Icon size={16} aria-hidden="true" />
-                          <div className="min-w-0 flex-1">
-                            <span className={detail ? "sr-only" : undefined}>{label}</span>
-                            {inlineFinding(key, label)}
+                  {failedSources.length > 0 && (
+                    <p className="studio-alert mt-2">
+                      I couldn’t read {failedSources.join(", ")}.{" "}
+                      <button
+                        type="button"
+                        className="underline"
+                        onClick={() => {
+                          resetAnalysis()
+                          transitionTo("source")
+                        }}
+                      >
+                        Review links and files
+                      </button>
+                    </p>
+                  )}
+                </header>
+
+                {/* Equal 50/50 side-by-side cards locked to the exact same top & bottom height */}
+                <div className="review-cards-grid">
+                  <section
+                    className="studio-profile review-brief-card"
+                    aria-label="Brand profile"
+                  >
+                    <div className="studio-summary-heading">
+                      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                        <h2 className="truncate text-[18px] font-semibold tracking-tight text-zinc-950">
+                          {brandName}
+                        </h2>
+                        {p.profile.language && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11.5px] font-medium text-zinc-600">
+                            <Languages size={12} aria-hidden="true" />
+                            {editingFindings
+                              ? inlineFinding("language", "Language")
+                              : /^[a-z]{2}$/i.test(p.profile.language.value)
+                                ? new Intl.DisplayNames(["en"], { type: "language" }).of(p.profile.language.value)
+                                : p.profile.language.value}
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1 text-[12.5px] font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-950"
+                        onClick={() => setEditingFindings(!editingFindings)}
+                      >
+                        {editingFindings ? <Check size={14} /> : <Pencil size={13} />}
+                        {editingFindings ? "Done" : "Edit"}
+                      </button>
+                    </div>
+
+                    <div className="review-brief-body">
+                      {p.profile.description && (
+                        <div className="review-field">
+                          <span className="review-field-label">
+                            <Package size={13} aria-hidden="true" />
+                            Offer
+                          </span>
+                          {inlineFinding("description", "What you offer")}
+                        </div>
+                      )}
+
+                      {(p.profile.audience || p.profile.voice) && (
+                        <div className="review-field-grid">
+                          {p.profile.audience && (
+                            <div className="review-field">
+                              <span className="review-field-label">
+                                <Users size={13} aria-hidden="true" />
+                                Audience
+                              </span>
+                              {inlineFinding("audience", "Audience")}
+                            </div>
+                          )}
+                          {p.profile.voice && (
+                            <div className="review-field">
+                              <span className="review-field-label">
+                                <MessageCircle size={13} aria-hidden="true" />
+                                Voice
+                              </span>
+                              {inlineFinding("voice", "Voice")}
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {p.profile.avoid && (
+                        <div className="review-guardrail">
+                          <span className="review-field-label">
+                            <Ban size={13} aria-hidden="true" />
+                            Guardrails
+                          </span>
+                          {inlineFinding("avoid", "What to avoid")}
+                        </div>
+                      )}
+                    </div>
+                  </section>
+
+                  <aside className="studio-results review-identity-card" aria-label="Brand preview">
+                    <div
+                      className="review-banner"
+                      style={{
+                        background: `linear-gradient(135deg, ${safeHex(studio.inkColor, theme.ink)} 0%, ${primaryColor} 145%)`,
+                      }}
+                    >
+                      <div className="review-banner-inner">
+                        {uploadedLogo && (
+                          <span className="review-banner-logo">
+                            <AssetImage project={p} file={uploadedLogo} contain />
+                          </span>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <strong className="block truncate text-[22px] font-semibold tracking-tight text-white">
+                            {brandName}
+                          </strong>
+                          {studio.sourceSummaries?.[0] && (
+                            <span className="mt-0.5 inline-flex items-center gap-1.5 text-[12px] text-white/80">
+                              <CircleCheck size={13} className="shrink-0 text-emerald-300" aria-hidden="true" />
+                              <span className="truncate">{studio.sourceSummaries[0].label}</span>
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="review-identity-body">
+                      {p.profile.color && (
+                        <div className="space-y-2.5">
+                          <span className="block text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
+                            {p.profile.color.source === "Suggested" ? "Suggested Palette" : "Brand Palette"}
+                          </span>
+                          <div className="flex flex-wrap items-center gap-2">
+                            {[primaryColor, ...(p.profile.color.accents ?? [])].slice(0, 4).map((color, i) => (
+                              <span
+                                key={i}
+                                className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200/80 bg-zinc-50/70 py-1 pr-2.5 pl-1.5 text-[11.5px] font-medium text-zinc-700"
+                              >
+                                <i
+                                  className="size-4 rounded-full ring-1 ring-black/10"
+                                  style={{ backgroundColor: color }}
+                                />
+                                <span className="font-mono text-[11px] uppercase">{color}</span>
+                              </span>
+                            ))}
                           </div>
                         </div>
-                      )
-                    })}
-                  </div>
-                </section>
-                {saveError && <div className="studio-alert" role="alert">{saveError}</div>}
-                <p className="studio-recommendation">{suggestion}</p>
-                <div className="studio-action-row">
-                  <button type="button" className="studio-btn-primary" disabled={saving} onClick={handleStartJourney}>
-                    {nextQuestion ? {offer:"Describe your offer", audience:"Choose your audience", voice:"Choose your voice", goal:"Choose a call to action"}[nextQuestion] : "Review your style"} <ArrowRight size={16}/>
-                  </button>
-                  <button type="button" className="studio-link" disabled={saving} aria-busy={viewing} onClick={() => void viewKit()}>{viewing && viewIcon}View Brand Kit</button>
+                      )}
+
+                      <div className="space-y-2.5 border-t border-zinc-100 pt-4">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
+                              Brand Assets
+                            </span>
+                            <span className="text-[11.5px] text-zinc-500">
+                              {logos.length} {logos.length === 1 ? "logo" : "logos"} · {images.length}{" "}
+                              {images.length === 1 ? "photo" : "photos"}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            className="cursor-pointer text-[12px] font-medium text-zinc-600 transition-colors hover:text-zinc-950"
+                            onClick={() => transitionTo("source")}
+                          >
+                            Edit
+                          </button>
+                        </div>
+                        <div className="grid grid-cols-4 gap-2.5">
+                          {[...logos, ...images].slice(0, 4).map((file) => (
+                            <span
+                              key={file.id}
+                              className="grid aspect-square place-items-center overflow-hidden rounded-xl border border-zinc-200/80 bg-zinc-50/80 p-1.5"
+                            >
+                              <AssetImage project={p} file={file} contain />
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+
+                      {studio.sourceSummaries && studio.sourceSummaries.length > 1 && (
+                        <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-zinc-100 pt-3 text-[12px] text-zinc-500">
+                          {studio.sourceSummaries.slice(1).map((item) => (
+                            <span key={item.kind + item.label} className="inline-flex items-center gap-1.5">
+                              <CircleCheck size={13} className="text-emerald-600" aria-hidden="true" />
+                              {item.label}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </aside>
                 </div>
-              </section>
+
+                {saveError && <div className="studio-alert" role="alert">{saveError}</div>}
+
+                <div className="studio-action-row review-stage-actions">
+                  <button
+                    type="button"
+                    className="studio-btn-primary"
+                    disabled={saving}
+                    onClick={handleStartJourney}
+                  >
+                    {nextQuestion
+                      ? {
+                          offer: "Describe your offer",
+                          audience: "Choose your audience",
+                          voice: "Choose your voice",
+                          goal: "Choose a call to action",
+                        }[nextQuestion]
+                      : "Review your style"}{" "}
+                    <ArrowRight size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    className="studio-link"
+                    disabled={saving}
+                    aria-busy={viewing}
+                    onClick={() => void viewKit()}
+                  >
+                    {viewing && viewIcon}View Brand Kit
+                  </button>
+                </div>
+              </div>
             )}
 
             {stage === "ask" && currentQuestion && (
               <section key={currentQuestion} className="studio-col studio-arrival">
-                {back}
-                <div className="studio-assistant-badge">
-                  <Portrait index={0} />
-                  <span>{designer}</span>
-                </div>
+                {studioTopBar}
                 <h1>
                   {currentQuestion === "offer"
                     ? "What would you like to introduce first?"
@@ -1530,11 +1714,7 @@ export function CompanyStudio({
 
             {stage === "style" && (
               <section className="studio-col studio-arrival">
-                {back}
-                <div className="studio-assistant-badge">
-                  <Portrait index={0} />
-                  <span>{designer}</span>
-                </div>
+                {studioTopBar}
                 <h1>Which direction feels right?</h1>
                 <p className="studio-lede">
                   {!p.profile.description?.value
@@ -1651,8 +1831,7 @@ export function CompanyStudio({
 
             {stage === "motif" && (sampleLogo && !tryConcept ? <>
               <section className="studio-col studio-motif studio-arrival">
-                {back}
-                <div className="studio-assistant-badge"><Portrait index={0} />{designer}</div>
+                {studioTopBar}
                 <h1>What should your logo look like?</h1>
                 <p className="studio-lede">I found the WorkOptional wave on your website. Keep it consistent across your posts, email and launch page.</p>
                 <div className="studio-quickmark">
@@ -1679,11 +1858,7 @@ export function CompanyStudio({
             </> :
               <>
                 <section className="studio-col studio-motif studio-arrival">
-                {back}
-                  <div className="studio-assistant-badge">
-                    <Portrait index={0} />
-                    <span>{designer}</span>
-                  </div>
+                  {studioTopBar}
                   <h1>What should your logo look like?</h1>
                   <p className="studio-lede">
                     Pick a motif and style, or describe an idea in your own words. You can try up to two local vector concepts and switch back anytime.
@@ -1956,7 +2131,7 @@ export function CompanyStudio({
 
             {stage === "show" && (
               <section className="studio-col studio-ready studio-arrival">
-                {back}
+                {studioTopBar}
                 <h1>Your Brand Kit for {brandName} is ready!</h1>
                 {saveError && (
                   <div role="alert" className="studio-alert mb-4">
@@ -1997,27 +2172,7 @@ export function CompanyStudio({
               <div className="rr-intake studio-kit-intro">
                 <Showcase />
               </div>
-            ) : stage === "review" ? (
-              <aside className="studio-results" aria-label="Brand preview">
-                <div className="studio-cover" style={{background: primaryColor}}>
-                  {images[0] && <AssetImage project={p} file={images[0]} />}
-                  <div>
-                    {uploadedLogo && <span><AssetImage project={p} file={uploadedLogo} contain /></span>}
-                    <strong>{brandName}</strong>
-                  </div>
-                </div>
-                <div className="studio-results-body">
-                  <h2>Brand materials</h2>
-                  <p>{logos.length} {logos.length === 1 ? "logo" : "logos"} · {images.length} {images.length === 1 ? "photo" : "photos"}</p>
-                  <div className="studio-thumbs">{[...logos, ...images].map((file) => <span key={file.id}><AssetImage project={p} file={file} contain /></span>)}</div>
-                  {p.profile.color && <div className="studio-palette"><span>{p.profile.color.source === "Suggested" ? "Suggested colors" : "Brand colors"}</span>
-                    {[primaryColor, ...(p.profile.color.accents ?? [])].slice(0,5).map((color,i) => <i key={i} title={color} style={{backgroundColor:color}} />)}
-                  </div>}
-                  {studio.sourceSummaries?.map((item) => <p key={item.kind + item.label}><CircleCheck size={15} /> {item.label}</p>)}
-                  <button type="button" className="studio-link" onClick={() => transitionTo("source")}>Edit materials</button>
-                </div>
-              </aside>
-            ) : stage !== "motif" && (
+            ) : stage !== "review" && stage !== "motif" && (
               <CustomerPreview
                 project={p}
                 studio={studio}
